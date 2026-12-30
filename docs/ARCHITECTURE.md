@@ -1,0 +1,332 @@
+# Architecture
+
+**Status key:** **Built** exists and works today. **Planned** is designed but not
+written yet. Everything in this document is Planned unless marked Built.
+
+## 1. Purpose and users
+
+DevContinuity AI links requirements, code changes, decisions and past solutions
+so that project knowledge survives team changes.
+
+| User | Main question |
+|---|---|
+| New developer | What was done here, and why? |
+| Developer | Has this problem been solved before? |
+| Team lead | Which requirements lack code or tests? |
+
+## 2. Current status
+
+| Component | Location | Status |
+|---|---|---|
+| Settings loader | `app/config.py` | Built |
+| Engine, connection pool, transactions | `app/database/connection.py` | Built. Automated rollback test planned (Module 4) |
+| Database, `core` schema, owner and app roles | `scripts/create_database.sql` | Built |
+| Tests for the components above | `tests` | Built |
+| Ingestion | `app/ingestion` | Planned (Module 2) |
+| Bronze, Silver, Gold processing | `app/processing` | Planned (Module 3) |
+| ORM models, migrations, repositories | `app/database` | Planned (Module 4) |
+| Four intelligence modules | `app/intelligence` | Planned (Modules 5-8) |
+| Retrieval preparation and search | `app/rag` | Planned (Module 7) |
+| AI project assistant | `app/rag` | Planned (Module 9) |
+| API and frontend | `app/api`, `frontend` | Planned (Module 10) |
+
+## 3. High-level architecture
+
+```mermaid
+flowchart TB
+    SRC[GitHub, documents, task files] --> ING[Ingestion]
+
+    subgraph LAKE[Data lake: files]
+        B[Bronze: raw] --> S[Silver: cleaned]
+        S --> G[Gold: analytical]
+    end
+
+    ING --> B
+    S -->|entities| LOAD[Load job]
+    G -->|summaries| LOAD
+    LOAD --> PG[(PostgreSQL)]
+
+    S -->|cleaned text| PREP[Retrieval preparation]
+    PREP -->|chunks and metadata| PG
+    PREP -->|embeddings| VEC[(FAISS index)]
+
+    PG --> SVC[Services]
+    VEC --> SVC
+    SVC <--> LLM[Ollama: local LLM]
+    SVC --> API[FastAPI]
+    API --> UI[Streamlit]
+```
+
+Retrieval preparation reads cleaned text from **Silver, not Gold**. A commit
+message or design document is searchable even if no Gold table uses it.
+
+### Data lake and operational database
+
+| | Data lake | PostgreSQL |
+|---|---|---|
+| Holds | Raw, cleaned and analytical datasets | Current application state |
+| Examples | API responses, change history, activity trends | Entities, links, verification, feedback, job runs |
+| Written by | Ingestion and processing jobs | Load job and application services |
+| Read by | Processing jobs | The application |
+| If lost | Bronze must be restored from backup or re-ingested | Must be restored from backup |
+
+**Ownership rule:** imported fields come from the lake and may be refreshed.
+Data entered by people, such as verification decisions and feedback, belongs to
+PostgreSQL. The load job must never overwrite it.
+
+## 4. Ingestion and Medallion flow
+
+```mermaid
+flowchart LR
+    API[Source] --> F[Fetch pages with retry]
+    F --> V{Response valid?}
+    V -->|yes| B[Append to Bronze]
+    V -->|no| E[Record failure]
+    B --> C[Advance sync cursor]
+    B --> S[Silver: clean and deduplicate]
+    S --> Q{Quality checks pass?}
+    Q -->|yes| G[Gold and load job]
+    Q -->|no| R[Quarantine with reason]
+```
+
+| Layer | Responsibility |
+|---|---|
+| Bronze | Original records plus ingestion metadata. Append-only |
+| Silver | One current, cleaned version of each record, with extracted requirement IDs |
+| Gold | Analytical datasets, such as requirement status and developer activity |
+
+### Reliability
+
+| Capability | Design |
+|---|---|
+| Pagination | Follow the next-page links that GitHub returns until none remain |
+| Rate limits | Read the limit headers and wait until the reset time |
+| Retry | Exponential backoff with random jitter, for temporary errors only |
+| Incremental sync | One saved cursor per project and source type, with a small time overlap |
+| Idempotency | Running the same sync twice leaves the same result |
+| Duplicate prevention | Unique key: `project_id`, `source_type`, `source_id` |
+| Changed records | A new content hash adds a Bronze version. Silver keeps the latest |
+| Recovery | The cursor advances only after Bronze is written, so a failed run resumes safely |
+
+### Provenance
+
+Every record keeps `project_id`, `source_type`, `source_id`, `source_url` where
+available, `source_updated_at`, `ingested_at`, `content_hash` and `run_id`.
+
+A run ends as `succeeded`, `partial` or `failed`. The application shows when a
+project's latest sync was partial or failed, so incomplete data is never
+presented as complete.
+
+## 5. Retrieval and RAG
+
+### Preparation (runs after each sync)
+
+```mermaid
+flowchart LR
+    S[Silver text] --> C[Extract and clean]
+    C --> K[Split into chunks]
+    K --> M[(PostgreSQL: chunk text and metadata)]
+    K --> E[Sentence Transformers]
+    E --> F[(FAISS: embeddings)]
+    K --> W[BM25 keyword index]
+```
+
+Sources: commits, pull requests, issues, review comments, technical decisions
+and uploaded documents. Chunks follow natural boundaries, such as a document
+heading or a single comment, instead of a fixed length alone.
+
+### Answering a question
+
+```mermaid
+flowchart LR
+    Q[Question] --> R{Question type}
+    R -->|structured| SQL[Repository query]
+    R -->|knowledge| SEM[Semantic search]
+    R -->|knowledge| KEY[BM25 search]
+    SEM --> RRF[Reciprocal Rank Fusion]
+    KEY --> RRF
+    RRF --> CE[Cross-Encoder reranking]
+    CE --> EV{Enough evidence?}
+    SQL --> LLM[Ollama]
+    EV -->|yes| LLM
+    EV -->|no| NO[State what is missing]
+    LLM --> A[Answer with citations]
+```
+
+Questions such as "Which requirements are incomplete?" go directly to
+PostgreSQL, because search cannot count or filter reliably.
+
+### Chunk metadata
+
+| Field | Purpose |
+|---|---|
+| `chunk_id` | Links a FAISS vector to its text and source |
+| `project_id`, `repository` | Filtering and access control |
+| `source_type`, `source_id` | Identifies the commit, PR, issue, decision or document |
+| `file_path`, `author_id` | Stored where available |
+| `source_url`, `source_updated_at` | Citations and recency |
+| `content_hash`, `embedding_model` | Re-embed only when the text or model changes |
+
+### FAISS and PostgreSQL
+
+- **FAISS** stores embeddings and `chunk_id` values only.
+- **PostgreSQL** stores chunk text, metadata and source relationships.
+- The FAISS and BM25 indexes are derived data. Both can be rebuilt from
+  PostgreSQL at any time.
+- `pgvector` is a possible future replacement for FAISS, for example if keeping
+  two stores in sync becomes a problem. The two will not be used together.
+
+### Answer rules
+
+1. Use only the retrieved evidence, and cite the source of each claim.
+2. Check that every cited `chunk_id` was actually retrieved.
+3. Label inferred explanations as inferred.
+4. Treat retrieved text as data. Instructions inside a document are not followed.
+
+## 6. Application layers
+
+```mermaid
+flowchart LR
+    UI[Streamlit] --> A[API routes]
+    A --> S[Services]
+    S --> R[Repositories]
+    R --> D[Database layer]
+    D --> PG[(PostgreSQL)]
+```
+
+| Layer | Responsible for | Must not |
+|---|---|---|
+| API routes | HTTP requests, validation, responses | Contain business logic or SQL |
+| Services | Business logic, intelligence, transaction boundaries | Contain SQL |
+| Repositories | Queries and saving data | Make business decisions |
+| Database | Engine, sessions, ORM models | Know about business rules |
+
+### Dependency rules
+
+1. The frontend calls the API. It never queries the database directly.
+2. Each layer calls only the layer below it, with one exception: a service opens
+   the transaction with `session_scope` and passes the session to repositories.
+3. PostgreSQL queries live in repositories. The exceptions are migrations, the
+   setup script and the connection health check.
+4. Only `app/database` creates engines and sessions.
+5. Only `app/config.py` reads environment variables.
+6. Bronze records are never edited. Silver and Gold are rebuilt from them.
+7. Processing jobs may use Spark SQL on lake files, but write to PostgreSQL only
+   through repositories.
+
+## 7. Intelligence modules
+
+| Module | Uses | Produces |
+|---|---|---|
+| Requirement Traceability | Requirements, tasks, commits, PRs, test cases | Evidence-backed status and gaps |
+| Code Change Intelligence | Commits, diffs, PRs, decisions | What changed, and the documented reason |
+| Duplicate Work Intelligence | Retrieval over past fixes, issues and documents | Similar past solutions with sources |
+| Knowledge Continuity | Activity, open work, decisions, documentation gaps | Handover reports |
+
+All four use the same entities, relationships and retrieval services. None keeps
+a private copy of the data.
+
+## 8. Evidence and relationships
+
+Relationships connect requirements, tasks, commits, pull requests, decisions,
+test cases and developers.
+
+| Field | Meaning |
+|---|---|
+| `relationship_type` | For example `implemented_by` or `tested_by` |
+| `origin` | How the link was found |
+| `confidence` | 0 to 1 for suggested links. Empty when not applicable |
+| `verification_status` | `unverified`, `verified` or `rejected` |
+| `verified_by`, `verified_at` | Who checked it, and when |
+| `created_at`, `updated_at` | Record history |
+
+Each relationship has one or more **evidence** records holding a short excerpt
+and a source reference.
+
+### Origin and verification are separate
+
+| Origin | Example | Starts as |
+|---|---|---|
+| `documented` | A PR description contains `REQ-024` | `unverified` |
+| `suggested` | Semantic matching finds similar text | `unverified` |
+| `manual` | A person creates the link | `verified` |
+
+A person can verify or reject any link without losing how it was first found.
+Rejected links are kept so they are not suggested again.
+
+### Rules
+
+1. A documented reference proves that someone stated a link. It does not prove
+   that the work is finished.
+2. Semantic similarity alone never proves implementation or testing.
+3. A requirement is completed only when its implementation **and** test evidence
+   has been verified against its acceptance criteria.
+4. If a requirement changes after verification, it returns to review.
+5. When evidence is missing or conflicting, the system says so.
+
+## 9. Security
+
+| Area | MVP | Before multiple users |
+|---|---|---|
+| Access | Single user, services listen on `localhost` only | Login and roles |
+| Project isolation | Every repository query requires a `project_id` | Project membership checked in services and before retrieval |
+| GitHub token | Read-only, limited to chosen repositories, kept in `.env` | Encrypted secret storage and rotation |
+| Secrets | `.env` ignored by Git (**Built**) | Managed secret store |
+| Database | App role cannot create or drop tables (**Built**) | Separate read-only role for reporting |
+| Uploads | Check type, size and file name. Never execute content | Malware scanning |
+| Logs | IDs and counts only. No tokens, passwords or document text | Access audit log |
+
+- **Confidential code:** embeddings and answers are generated locally, so source
+  content is not sent to an external AI service.
+- **Employee information:** contribution data supports handovers. It is not used
+  to score or rank people.
+- **Public demonstrations** use fictional data only.
+
+## 10. Observability
+
+| What | How |
+|---|---|
+| Application logs | Structured logs with a `run_id` or `request_id` |
+| Ingestion and processing jobs | A job-run table: status, start, end, record counts, error summary |
+| Data quality | Quarantined records with reasons |
+| API errors | Logged with the request ID. Users see a safe message |
+| Retrieval and LLM | Retrieved chunk IDs, scores, model name and duration |
+| Metrics | Job duration, response time and failure counts |
+| Health | `/health/live`: the process is running. `/health/ready`: its dependencies respond |
+
+The `run_id` follows data from ingestion to PostgreSQL, which shows the stage
+where missing information was lost. The MVP uses logs and PostgreSQL tables, not
+a separate monitoring platform.
+
+## 11. Technology decisions
+
+| Decision | Reason | Trade-off |
+|---|---|---|
+| One application, not microservices | All features share the same data | Parts cannot be scaled separately |
+| PostgreSQL | Relational links, recursive queries, JSONB | Needs a running server |
+| Separate owner and app roles | The app cannot change or drop tables | Two passwords to manage |
+| Synchronous database access | Simpler code and easier debugging | A thread waits during each query |
+| PySpark and Delta Lake | Versioned tables and merges, and a path to larger data | More setup than demonstration volumes need |
+| FAISS | Fast, free and runs locally | Must be kept in sync with PostgreSQL |
+| Hybrid search with reranking | Finds both similar meaning and exact IDs | Slower than a single search |
+| Local LLM through Ollama | No API cost, data stays local | Quality and speed depend on hardware |
+
+**Synchronous access and concurrency:** synchronous access does not itself set a
+limit on simultaneous requests. Actual concurrency depends on server workers and
+threads, the connection pool (currently 5 connections plus 5 overflow per
+process) and the workload. Async access would be reconsidered only if
+measurements show that waiting threads are the bottleneck.
+
+## 12. Open decisions
+
+| Question | Options | Decide by |
+|---|---|---|
+| How are deleted GitHub records detected? Incremental sync does not see them | Periodic full comparison, or accept as a limitation | Module 2 |
+| How large is the sync overlap window? | Set after testing with real API data | Module 2 |
+| Where are quarantined records stored? | Delta table or PostgreSQL | Module 3 |
+| How do `Implemented` and `Not tested` differ? The planned meanings overlap | Merge them, or track test status separately | Module 5 |
+| Who may verify evidence? | Any user, or team leads only | Module 5 |
+| Which embedding model and chunk size? | Compare on evaluation questions | Module 7 |
+| One FAISS index per project, or one shared index? | Per project isolates access. Shared is simpler | Module 7 |
+| Which Ollama model? | Depends on available memory and evaluation | Module 9 |
+| Which login method? | Decide when multiple users are needed | Module 10 |

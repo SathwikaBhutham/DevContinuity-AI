@@ -2,10 +2,14 @@
 
 **Engineering Knowledge & Project Intelligence Platform**
 
-> Status: in development. Module 1 (Project Foundation) is in progress.
+> Status: in development. The project foundation (Module 1) is built. The
+> features listed below are planned.
 
 DevContinuity AI will connect project requirements, code changes, technical
 decisions, past solutions and developer contributions in one place.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and the status
+of each component.
 
 ## Problems it addresses
 
@@ -23,7 +27,9 @@ decisions, past solutions and developer contributions in one place.
 
 ## Setup (Windows PowerShell)
 
-Requires Python 3.13 and Git.
+Requires Python 3.13, Git and PostgreSQL 18.
+
+### 1. Install the project
 
 ```powershell
 git clone https://github.com/SathwikaBhutham/DevContinuity-AI.git
@@ -34,12 +40,28 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Then open `.env` and replace the placeholder values with your own.
+### 2. Create the database
+
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -f scripts\create_database.sql
+```
+
+The script asks you to choose passwords for two accounts:
+
+- `devcontinuity_owner` creates and changes tables.
+- `devcontinuity_app` is used by the application. Put this password in `.env`
+  as `DB_PASSWORD`.
 
 ## Run the tests
 
 ```powershell
 python -m pytest -v
+```
+
+Without a database, run only the unit tests:
+
+```powershell
+python -m pytest -m "not integration"
 ```
 
 ## Demonstration data
