@@ -6,7 +6,9 @@ from app.ingestion import sync
 from app.ingestion.bronze import BronzeStore
 from app.ingestion.github_client import GitHubError
 from app.ingestion.records import RawRecord, SourceType
-from app.ingestion.sync import OVERLAP, RunLog, RunStatus, sync_repository
+from app.ingestion.sync import ISSUES, OVERLAP, RunLog, RunStatus, sync_project
+
+HEADER = "task_id,description,assigned_to,priority,status,requirement_id,due_date\n"
 
 
 @pytest.fixture
@@ -43,15 +45,16 @@ def run_sync(tmp_path, monkeypatch):
 
     monkeypatch.setattr(sync, "GitHubCollector", FakeCollector)
 
-    def run(repository="demo/repo", fail=()):
+    def run(repository="demo/repo", fail=(), **sources):
         failing.clear()
         failing.update(fail)
-        return sync_repository(
-            None,
+        return sync_project(
             project_id="demo",
+            store=BronzeStore(tmp_path / "bronze"),
+            runs=RunLog(tmp_path / "bronze"),
+            client=object(),
             repository=repository,
-            store=BronzeStore(tmp_path),
-            runs=RunLog(tmp_path),
+            **sources,
         )
 
     run.seen = seen
@@ -69,13 +72,13 @@ def test_second_sync_only_asks_for_changes(run_sync):
     assert sum(stage.written for stage in second.stages.values()) == 0
 
 
-def test_partial_run_is_reported_and_does_not_move_the_cursor(run_sync):
+def test_failed_issues_are_requested_again_next_time(run_sync):
     first = run_sync()
     second = run_sync(fail={SourceType.ISSUE})
     run_sync()
 
     assert second.status is RunStatus.PARTIAL
-    assert "GitHub is unavailable" in second.stages["issues_and_pull_requests"].error
+    assert "GitHub is unavailable" in second.stages[ISSUES].error
     assert run_sync.seen["since"][-1] == first.started_at - OVERLAP
 
 
@@ -90,3 +93,37 @@ def test_each_repository_has_its_own_cursor(run_sync):
     run_sync(repository="demo/two")
 
     assert run_sync.seen["since"] == [None, None]
+
+
+def test_documents_and_tasks_are_saved_with_originals(run_sync, tmp_path):
+    folder = tmp_path / "documents"
+    folder.mkdir()
+    (folder / "notes.txt").write_bytes(b"Meeting notes")
+    tasks = tmp_path / "tasks.csv"
+    tasks.write_text(HEADER + "TASK-1,First,dev_01,High,open,,2026-10-01\n")
+    run = run_sync(repository=None, documents=folder, tasks=tasks)
+
+    assert run.status is RunStatus.SUCCEEDED
+    assert {name: stage.written for name, stage in run.stages.items()} == {
+        "documents": 1,
+        "tasks": 1,
+    }
+    [original] = (tmp_path / "bronze" / "_originals" / "demo").iterdir()
+    assert original.read_bytes() == b"Meeting notes"
+
+
+def test_rejected_file_is_reported_without_blocking_issues(run_sync, tmp_path):
+    folder = tmp_path / "documents"
+    folder.mkdir()
+    (folder / "fake.pdf").write_text("not a pdf")
+    first = run_sync(documents=folder)
+    run_sync(documents=folder)
+
+    assert first.status is RunStatus.PARTIAL
+    assert list(first.stages["documents"].rejected) == ["fake.pdf"]
+    assert run_sync.seen["since"][-1] == first.started_at - OVERLAP
+
+
+def test_sync_needs_at_least_one_source(run_sync):
+    with pytest.raises(ValueError, match="at least one source"):
+        run_sync(repository=None)

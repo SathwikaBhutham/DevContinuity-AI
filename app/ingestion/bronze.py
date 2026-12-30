@@ -1,5 +1,6 @@
 """Append-only storage for raw records (the Bronze layer)."""
 
+import hashlib
 import os
 from collections import defaultdict
 from collections.abc import Iterable
@@ -76,3 +77,17 @@ class BronzeStore:
             os.replace(temporary, folder / f"{name}.jsonl")
         finally:
             temporary.unlink(missing_ok=True)
+
+    def save_original(self, source: Path, project_id: str, sha256: str) -> None:
+        """Keep one untouched copy of a document, named by its fingerprint."""
+        folder = self._root / "_originals" / project_id
+        target = folder / f"{sha256}{source.suffix.lower()}"
+        if target.exists():
+            return
+        data = source.read_bytes()
+        if hashlib.sha256(data).hexdigest() != sha256:
+            raise OSError(f"{source.name} changed while it was being read.")
+        folder.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_suffix(".tmp")
+        temporary.write_bytes(data)
+        os.replace(temporary, target)
