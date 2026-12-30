@@ -2,7 +2,7 @@
 
 **Engineering Knowledge & Project Intelligence Platform**
 
-> Status: in development. The project foundation (Module 1) is built. The
+> Status: in development. The foundation and data collection (Modules 1-2) are built. The
 > features listed below are planned.
 
 DevContinuity AI will connect project requirements, code changes, technical
@@ -51,6 +51,18 @@ The script asks you to choose passwords for two accounts:
 - `devcontinuity_owner` creates and changes tables.
 - `devcontinuity_app` is used by the application. Put this password in `.env`
   as `DB_PASSWORD`.
+
+## Collect project data
+
+Create a fine-grained GitHub token with read-only access to Contents, Issues and
+Pull requests. Put it in `.env` as `GITHUB_TOKEN`, then run:
+
+```powershell
+python -m app.ingestion.sync --project customer-analytics --repository owner/name --documents data\sample\customer-analytics\documents --tasks data\sample\customer-analytics\tasks.csv
+```
+
+Each source is optional. Running the command again collects only what changed.
+Collected data is stored in `data/bronze`, which Git ignores.
 
 ## Run the tests
 

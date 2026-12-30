@@ -22,7 +22,7 @@ so that project knowledge survives team changes.
 | Engine, connection pool, transactions | `app/database/connection.py` | Built. Automated rollback test planned (Module 4) |
 | Database, `core` schema, owner and app roles | `scripts/create_database.sql` | Built |
 | Tests for the components above | `tests` | Built |
-| Ingestion | `app/ingestion` | Planned (Module 2) |
+| Ingestion from GitHub, documents and task files | `app/ingestion` | Built. Run history is kept in files until Module 4 |
 | Bronze, Silver, Gold processing | `app/processing` | Planned (Module 3) |
 | ORM models, migrations, repositories | `app/database` | Planned (Module 4) |
 | Four intelligence modules | `app/intelligence` | Planned (Modules 5-8) |
@@ -321,8 +321,8 @@ measurements show that waiting threads are the bottleneck.
 
 | Question | Options | Decide by |
 |---|---|---|
-| How are deleted GitHub records detected? Incremental sync does not see them | Periodic full comparison, or accept as a limitation | Module 2 |
-| How large is the sync overlap window? | Set after testing with real API data | Module 2 |
+| How are deleted GitHub records detected? Incremental sync does not see them | Accepted as a limitation for now | Revisit after Module 10 |
+| How large is the sync overlap window? | Decided: 10 minutes | Done |
 | Where are quarantined records stored? | Delta table or PostgreSQL | Module 3 |
 | How do `Implemented` and `Not tested` differ? The planned meanings overlap | Merge them, or track test status separately | Module 5 |
 | Who may verify evidence? | Any user, or team leads only | Module 5 |
