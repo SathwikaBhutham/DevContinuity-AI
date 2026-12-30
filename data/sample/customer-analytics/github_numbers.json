@@ -1,0 +1,29 @@
+{
+  "issues": {
+    "cancelled-orders": 1,
+    "country-codes": 5,
+    "repeated-orders": 9,
+    "server-outage": 12,
+    "partial-refunds": 15,
+    "one-cent": 16,
+    "visible-emails": 17,
+    "duplicate-customers": 18,
+    "missing-customers": 20,
+    "late-dashboard": 23
+  },
+  "pull_requests": {
+    "load-customers": 2,
+    "load-orders": 3,
+    "load-payments": 4,
+    "clean-values": 6,
+    "customer-revenue": 7,
+    "exclude-cancelled-orders": 8,
+    "skip-repeated-orders": 10,
+    "exclude-refunds": 11,
+    "retry-loads": 13,
+    "load-history": 14,
+    "deduplicate-customers": 19,
+    "lifetime-value": 21,
+    "quarantine-rows": 22
+  }
+}

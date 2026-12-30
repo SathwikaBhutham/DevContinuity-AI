@@ -1,0 +1,9 @@
+Fictional demonstration data.
+
+Finance review, 2026-11-20
+Present: Maya Iyer, Arjun Mehta, Finance
+
+- Finance reported that partial refunds are still counted in customer revenue.
+- REQ-025 was changed today. Partial refunds must now be subtracted.
+- Arjun will estimate the work. No task has been created yet.
+- Finance asked why some payment totals differ by one cent. Nobody present knew.

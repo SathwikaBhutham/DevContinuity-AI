@@ -1,0 +1,321 @@
+{
+  "notice": "Expected results for the fictional demo project. Never load this file into the platform.",
+  "requirements": {
+    "REQ-010": {
+      "status": "completed",
+      "tasks": [
+        "TASK-010"
+      ],
+      "pull_request": "load-customers",
+      "test_files": [
+        "tests/test_customers.py"
+      ]
+    },
+    "REQ-011": {
+      "status": "completed",
+      "tasks": [
+        "TASK-011"
+      ],
+      "pull_request": "load-orders",
+      "test_files": [
+        "tests/test_orders.py"
+      ]
+    },
+    "REQ-012": {
+      "status": "not_tested",
+      "tasks": [
+        "TASK-012"
+      ],
+      "pull_request": "load-payments",
+      "test_files": []
+    },
+    "REQ-013": {
+      "status": "completed",
+      "tasks": [
+        "TASK-013"
+      ],
+      "pull_request": "load-customers",
+      "test_files": [
+        "tests/test_customers.py"
+      ]
+    },
+    "REQ-014": {
+      "status": "not_tested",
+      "tasks": [
+        "TASK-014"
+      ],
+      "pull_request": "clean-values",
+      "test_files": []
+    },
+    "REQ-015": {
+      "status": "completed",
+      "tasks": [
+        "TASK-015"
+      ],
+      "pull_request": "clean-values",
+      "test_files": [
+        "tests/test_dates.py"
+      ]
+    },
+    "REQ-016": {
+      "status": "in_progress",
+      "tasks": [
+        "TASK-016"
+      ],
+      "pull_request": "quarantine-rows",
+      "test_files": []
+    },
+    "REQ-017": {
+      "status": "completed",
+      "tasks": [
+        "TASK-017"
+      ],
+      "pull_request": "customer-revenue",
+      "test_files": [
+        "tests/test_customer_revenue.py"
+      ]
+    },
+    "REQ-018": {
+      "status": "not_started",
+      "tasks": [
+        "TASK-026"
+      ],
+      "pull_request": null,
+      "test_files": []
+    },
+    "REQ-019": {
+      "status": "in_progress",
+      "tasks": [
+        "TASK-019"
+      ],
+      "pull_request": "lifetime-value",
+      "test_files": []
+    },
+    "REQ-020": {
+      "status": "not_started",
+      "tasks": [],
+      "pull_request": null,
+      "test_files": []
+    },
+    "REQ-021": {
+      "status": "not_started",
+      "tasks": [
+        "TASK-027"
+      ],
+      "pull_request": null,
+      "test_files": []
+    },
+    "REQ-022": {
+      "status": "needs_review",
+      "tasks": [
+        "TASK-020"
+      ],
+      "pull_request": null,
+      "test_files": [],
+      "reason": "TASK-020 is marked done, but no code exists and an open issue reports the problem."
+    },
+    "REQ-023": {
+      "status": "needs_review",
+      "tasks": [
+        "TASK-025"
+      ],
+      "pull_request": "retry-loads",
+      "test_files": [
+        "tests/test_retry.py"
+      ],
+      "reason": "The code and tests exist but never mention the requirement ID, so a person must confirm the link."
+    },
+    "REQ-024": {
+      "status": "not_tested",
+      "tasks": [
+        "TASK-018",
+        "TASK-021"
+      ],
+      "pull_request": "exclude-cancelled-orders",
+      "test_files": []
+    },
+    "REQ-025": {
+      "status": "needs_review",
+      "tasks": [
+        "TASK-024"
+      ],
+      "pull_request": "exclude-refunds",
+      "test_files": [
+        "tests/test_customer_revenue.py"
+      ],
+      "reason": "The requirement changed on 2026-11-20, after the code was merged on 2026-11-05."
+    },
+    "REQ-026": {
+      "status": "not_started",
+      "tasks": [],
+      "pull_request": null,
+      "test_files": []
+    },
+    "REQ-027": {
+      "status": "in_progress",
+      "tasks": [
+        "TASK-022"
+      ],
+      "pull_request": "deduplicate-customers",
+      "test_files": []
+    },
+    "REQ-028": {
+      "status": "not_started",
+      "tasks": [
+        "TASK-028"
+      ],
+      "pull_request": null,
+      "test_files": []
+    },
+    "REQ-029": {
+      "status": "completed",
+      "tasks": [
+        "TASK-029"
+      ],
+      "pull_request": "load-history",
+      "test_files": [
+        "tests/test_history.py"
+      ]
+    }
+  },
+  "requirements_without_task": [
+    "REQ-020",
+    "REQ-026"
+  ],
+  "tasks_without_requirement": [
+    "TASK-023"
+  ],
+  "unexplained_changes": [
+    {
+      "commit": "Update payments",
+      "file": "pipeline/payments.py",
+      "fact": "Rounding changed from half up to half even. No reason is recorded.",
+      "likely_related_issue": "one-cent"
+    }
+  ],
+  "similar_solutions": [
+    {
+      "query": "How can I remove duplicate customer records?",
+      "relevant": [
+        "pr:skip-repeated-orders",
+        "pr:deduplicate-customers",
+        "doc:decisions/TDR-003.md",
+        "doc:decisions/TDR-004.md"
+      ]
+    },
+    {
+      "query": "A load fails when the server is offline for a moment",
+      "relevant": [
+        "pr:retry-loads",
+        "issue:server-outage"
+      ]
+    },
+    {
+      "query": "Totals are wrong because of rounding",
+      "relevant": [
+        "pr:load-orders",
+        "issue:one-cent"
+      ]
+    },
+    {
+      "query": "The same row is loaded twice",
+      "relevant": [
+        "pr:skip-repeated-orders",
+        "issue:repeated-orders",
+        "doc:decisions/TDR-004.md"
+      ]
+    },
+    {
+      "query": "Keep bad records so someone can correct them",
+      "relevant": [
+        "pr:quarantine-rows",
+        "doc:decisions/TDR-005.md"
+      ]
+    }
+  ],
+  "handover": {
+    "dev_02": {
+      "identities": [
+        "arjun.mehta@example.com",
+        "amehta@laptop.example.com"
+      ],
+      "merged_pull_requests": [
+        "load-orders",
+        "load-payments",
+        "customer-revenue",
+        "exclude-cancelled-orders",
+        "skip-repeated-orders",
+        "exclude-refunds"
+      ],
+      "open_pull_requests": [
+        "lifetime-value"
+      ],
+      "unfinished_tasks": [
+        "TASK-019",
+        "TASK-021"
+      ],
+      "files": [
+        "pipeline/orders.py",
+        "pipeline/payments.py",
+        "sql/customer_revenue.sql",
+        "sql/lifetime_value.sql",
+        "tests/test_customer_revenue.py",
+        "tests/test_orders.py"
+      ],
+      "knowledge_gaps": [
+        "No reason is recorded for the payment rounding change.",
+        "Payment loading has no tests.",
+        "Partial refunds have no task."
+      ]
+    }
+  },
+  "questions": [
+    {
+      "question": "Why are cancelled orders excluded from revenue?",
+      "sources": [
+        "pr:exclude-cancelled-orders",
+        "doc:decisions/TDR-001.md",
+        "doc:requirements.docx"
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Why is every time stored in UTC?",
+      "sources": [
+        "doc:decisions/TDR-002.md",
+        "pr:clean-values"
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Why was the payment rounding changed?",
+      "sources": [
+        "commit:Update payments"
+      ],
+      "answerable": false
+    },
+    {
+      "question": "What is unfinished in the lifetime value work?",
+      "sources": [
+        "pr:lifetime-value",
+        "issue:missing-customers",
+        "doc:notes/2026-12-09-handover-meeting.txt"
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Are partial refunds subtracted from revenue?",
+      "sources": [
+        "issue:partial-refunds",
+        "doc:notes/2026-11-20-finance-review.txt",
+        "doc:requirements.docx"
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Which cloud provider does the project use?",
+      "sources": [],
+      "answerable": false
+    }
+  ]
+}

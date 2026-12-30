@@ -1,0 +1,506 @@
+{
+  "notice": "Fictional demonstration data.",
+  "developers": {
+    "dev_01": {
+      "name": "Maya Iyer",
+      "emails": [
+        "maya.iyer@example.com"
+      ],
+      "role": "Data Engineer",
+      "joined": "2026-09-07",
+      "left": ""
+    },
+    "dev_02": {
+      "name": "Arjun Mehta",
+      "emails": [
+        "arjun.mehta@example.com",
+        "amehta@laptop.example.com"
+      ],
+      "role": "Analytics Engineer",
+      "joined": "2026-09-07",
+      "left": "2026-12-11"
+    },
+    "dev_03": {
+      "name": "Leo Fernandes",
+      "emails": [
+        "leo.fernandes@example.com"
+      ],
+      "role": "Junior Data Engineer",
+      "joined": "2026-09-28",
+      "left": ""
+    }
+  },
+  "steps": [
+    {
+      "type": "issue",
+      "slug": "cancelled-orders",
+      "title": "Cancelled orders are included in customer revenue",
+      "body": "Fictional demo issue. Revenue totals count cancelled orders. Related requirement: REQ-024.",
+      "closed_by": "exclude-cancelled-orders",
+      "existing_number": 1
+    },
+    {
+      "type": "commit",
+      "author": "dev_01",
+      "email": "maya.iyer@example.com",
+      "date": "2026-09-14T10:05:00+05:30",
+      "message": "Set up project structure",
+      "files": {
+        "README.md": "# Customer Analytics Demo\n\nFictional demonstration project for DevContinuity AI. The developers, company\nand data are invented.\n\nLoads customers, orders and payments, then reports custmer revenue.\n",
+        "pipeline/__init__.py": "",
+        "tests/__init__.py": ""
+      }
+    },
+    {
+      "type": "pull_request",
+      "slug": "load-customers",
+      "title": "Load customer records",
+      "body": "Implements REQ-010 and REQ-013.\n\nChecks the column names first, then rejects rows without a customer ID.",
+      "commits": [
+        {
+          "author": "dev_01",
+          "email": "maya.iyer@example.com",
+          "date": "2026-09-15T11:20:00+05:30",
+          "message": "REQ-010: Load customer records from CSV",
+          "files": {
+            "pipeline/customers.py": "\"\"\"Load customer records.\"\"\"\n\nimport csv\n\nREQUIRED = {\"customer_id\", \"name\", \"email\", \"country\", \"updated_at\"}\n\n\ndef load_customers(path):\n    \"\"\"Return every customer row in the file.\"\"\"\n    with open(path, encoding=\"utf-8\", newline=\"\") as file:\n        reader = csv.DictReader(file)\n        if not REQUIRED <= set(reader.fieldnames or []):\n            raise ValueError(\"The customer file is missing columns.\")\n        return list(reader)\n"
+          }
+        },
+        {
+          "author": "dev_01",
+          "email": "maya.iyer@example.com",
+          "date": "2026-09-16T15:40:00+05:30",
+          "message": "REQ-013: Reject customers without an ID",
+          "files": {
+            "pipeline/customers.py": "\"\"\"Load customer records.\"\"\"\n\nimport csv\n\nREQUIRED = {\"customer_id\", \"name\", \"email\", \"country\", \"updated_at\"}\n\n\ndef load_customers(path):\n    \"\"\"Return every customer row that has an ID.\"\"\"\n    with open(path, encoding=\"utf-8\", newline=\"\") as file:\n        reader = csv.DictReader(file)\n        if not REQUIRED <= set(reader.fieldnames or []):\n            raise ValueError(\"The customer file is missing columns.\")\n        return [row for row in reader if row[\"customer_id\"].strip()]\n"
+          }
+        },
+        {
+          "author": "dev_01",
+          "email": "maya.iyer@example.com",
+          "date": "2026-09-17T12:10:00+05:30",
+          "message": "Add tests for customer loading",
+          "files": {
+            "tests/test_customers.py": "\"\"\"Tests for REQ-010 and REQ-013.\"\"\"\n\nimport pytest\n\nfrom pipeline.customers import load_customers\n\nHEADER = \"customer_id,name,email,country,updated_at\\n\"\n\n\ndef test_valid_customers_are_loaded(tmp_path):\n    path = tmp_path / \"customers.csv\"\n    path.write_text(HEADER + \"C1,Ana,ana@example.com,GB,2026-09-01\\n\")\n    assert load_customers(path)[0][\"name\"] == \"Ana\"\n\n\ndef test_customer_without_id_is_rejected(tmp_path):\n    path = tmp_path / \"customers.csv\"\n    path.write_text(HEADER + \",Ben,b@example.com,GB,x\\nC2,Cy,c@example.com,GB,x\\n\")\n    assert [row[\"customer_id\"] for row in load_customers(path)] == [\"C2\"]\n\n\ndef test_missing_columns_are_reported(tmp_path):\n    path = tmp_path / \"customers.csv\"\n    path.write_text(\"name\\nAna\\n\")\n    with pytest.raises(ValueError, match=\"missing columns\"):\n        load_customers(path)\n"
+          }
+        }
+      ],
+      "merged_at": "2026-09-17T17:30:00+05:30",
+      "merged_by": "dev_02",
+      "comments": []
+    },
+    {
+      "type": "pull_request",
+      "slug": "load-orders",
+      "title": "Load daily order records",
+      "body": "Implements REQ-011.\n\nAmounts use Decimal because floating-point values caused rounding errors in totals.",
+      "commits": [
+        {
+          "author": "dev_02",
+          "email": "arjun.mehta@example.com",
+          "date": "2026-09-21T10:30:00+05:30",
+          "message": "REQ-011: Load order records with exact amounts",
+          "files": {
+            "pipeline/orders.py": "\"\"\"Load order records.\"\"\"\n\nimport csv\nfrom decimal import Decimal\n\n\ndef load_orders(path):\n    \"\"\"Return order rows with exact decimal amounts.\"\"\"\n    with open(path, encoding=\"utf-8\", newline=\"\") as file:\n        return [\n            {**row, \"amount\": Decimal(row[\"amount\"])} for row in csv.DictReader(file)\n        ]\n"
+          }
+        },
+        {
+          "author": "dev_02",
+          "email": "arjun.mehta@example.com",
+          "date": "2026-09-21T16:45:00+05:30",
+          "message": "Test exact order amounts",
+          "files": {
+            "tests/test_orders.py": "\"\"\"Tests for REQ-011.\"\"\"\n\nfrom decimal import Decimal\n\nfrom pipeline.orders import load_orders\n\nHEADER = \"order_id,customer_id,amount,status\\n\"\n\n\ndef test_amounts_are_exact(tmp_path):\n    path = tmp_path / \"orders.csv\"\n    path.write_text(HEADER + \"O1,C1,10.10,completed\\n\")\n    assert load_orders(path)[0][\"amount\"] == Decimal(\"10.10\")\n"
+          }
+        }
+      ],
+      "merged_at": "2026-09-22T11:00:00+05:30",
+      "merged_by": "dev_01",
+      "comments": []
+    },
+    {
+      "type": "pull_request",
+      "slug": "load-payments",
+      "title": "Load payment records",
+      "body": "Implements REQ-012. Tests will follow in a separate change.",
+      "commits": [
+        {
+          "author": "dev_02",
+          "email": "arjun.mehta@example.com",
+          "date": "2026-09-24T14:15:00+05:30",
+          "message": "REQ-012: Load payment records",
+          "files": {
+            "pipeline/payments.py": "\"\"\"Load payment records.\"\"\"\n\nimport csv\nfrom decimal import ROUND_HALF_UP, Decimal\n\n\ndef load_payments(path):\n    \"\"\"Return payments with two decimal places.\"\"\"\n    with open(path, encoding=\"utf-8\", newline=\"\") as file:\n        return [\n            {**row, \"amount\": _round(Decimal(row[\"amount\"]))}\n            for row in csv.DictReader(file)\n        ]\n\n\ndef _round(amount):\n    return amount.quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n"
+          }
+        }
+      ],
+      "merged_at": "2026-09-25T10:20:00+05:30",
+      "merged_by": "dev_01",
+      "comments": [
+        "[Maya Iyer] Please add the tests soon. Finance depends on these amounts."
+      ]
+    },
+    {
+      "type": "issue",
+      "slug": "country-codes",
+      "title": "Customers in UK and GB are counted separately",
+      "body": "Fictional demo issue. The country report lists UK and GB as two countries. Related requirement: REQ-014.",
+      "closed_by": "clean-values"
+    },
+    {
+      "type": "pull_request",
+      "slug": "clean-values",
+      "title": "Standardize countries and times",
+      "body": "Implements REQ-014 and REQ-015.\n\nFixes {issue:country-codes}. The reason for using UTC is recorded in TDR-002.",
+      "commits": [
+        {
+          "author": "dev_03",
+          "email": "leo.fernandes@example.com",
+          "date": "2026-09-30T11:50:00+05:30",
+          "message": "REQ-014: Standardize country codes",
+          "files": {
+            "pipeline/countries.py": "\"\"\"Standardize country values.\"\"\"\n\nCODES = {\"UK\": \"GB\", \"UNITED KINGDOM\": \"GB\", \"GREAT BRITAIN\": \"GB\", \"INDIA\": \"IN\"}\n\n\ndef standardize_country(value):\n    \"\"\"Return a two-letter code, or the original value if it is unknown.\"\"\"\n    cleaned = value.strip().upper()\n    return CODES.get(cleaned, cleaned if len(cleaned) == 2 else value)\n"
+          }
+        },
+        {
+          "author": "dev_01",
+          "email": "maya.iyer@example.com",
+          "date": "2026-10-01T13:05:00+05:30",
+          "message": "REQ-015: Convert times to UTC",
+          "files": {
+            "pipeline/dates.py": "\"\"\"Convert times to UTC.\"\"\"\n\nfrom datetime import UTC, datetime\n\n\ndef to_utc(value):\n    \"\"\"Return a UTC time, rejecting values without a timezone.\"\"\"\n    parsed = datetime.fromisoformat(value)\n    if parsed.tzinfo is None:\n        raise ValueError(\"The time has no timezone.\")\n    return parsed.astimezone(UTC)\n"
+          }
+        },
+        {
+          "author": "dev_01",
+          "email": "maya.iyer@example.com",
+          "date": "2026-10-01T14:30:00+05:30",
+          "message": "Test UTC conversion",
+          "files": {
+            "tests/test_dates.py": "\"\"\"Tests for REQ-015.\"\"\"\n\nimport pytest\n\nfrom pipeline.dates import to_utc\n\n\ndef test_local_time_becomes_utc():\n    assert to_utc(\"2026-10-01T10:00:00+05:30\").hour == 4\n\n\ndef test_time_without_timezone_is_rejected():\n    with pytest.raises(ValueError, match=\"timezone\"):\n        to_utc(\"2026-10-01T10:00:00\")\n"
+          }
+        }
+      ],
+      "merged_at": "2026-10-02T10:10:00+05:30",
+      "merged_by": "dev_02",
+      "comments": []
+    },
+    {
+      "type": "pull_request",
+      "slug": "customer-revenue",
+      "title": "Build the daily customer revenue table",
+      "body": "Implements REQ-017. One row per customer and day.",
+      "commits": [
+        {
+          "author": "dev_02",
+          "email": "arjun.mehta@example.com",
+          "date": "2026-10-05T15:25:00+05:30",
+          "message": "REQ-017: Add daily customer revenue query",
+          "files": {
+            "sql/customer_revenue.sql": "-- Daily revenue per customer.\nSELECT\n    customer_id,\n    order_date,\n    SUM(amount) AS revenue\nFROM orders\nGROUP BY customer_id, order_date\nORDER BY customer_id, order_date;\n"
+          }
+        },
+        {
+          "author": "dev_02",
+          "email": "arjun.mehta@example.com",
+          "date": "2026-10-06T10:40:00+05:30",
+          "message": "Test daily customer revenue",
+          "files": {
+            "tests/test_customer_revenue.py": "\"\"\"Tests for REQ-017.\"\"\"\n\nimport sqlite3\nfrom pathlib import Path\n\nSQL = Path(\"sql/customer_revenue.sql\").read_text()\n\n\ndef revenue(*orders):\n    database = sqlite3.connect(\":memory:\")\n    database.execute(\"CREATE TABLE orders (customer_id, order_date, amount, status)\")\n    database.executemany(\"INSERT INTO orders VALUES (?, ?, ?, ?)\", orders)\n    return database.execute(SQL).fetchall()\n\n\ndef test_revenue_has_one_row_per_customer_and_day():\n    rows = revenue(\n        (\"C1\", \"2026-10-01\", 10, \"completed\"), (\"C1\", \"2026-10-01\", 5, \"completed\")\n    )\n    assert rows == [(\"C1\", \"2026-10-01\", 15)]\n"
+          }
+        }
+      ],
+      "merged_at": "2026-10-06T16:00:00+05:30",
+      "merged_by": "dev_01",
+      "comments": []
+    },
+    {
+      "type": "pull_request",
+      "slug": "exclude-cancelled-orders",
+      "title": "Exclude cancelled orders from revenue",
+      "body": "Implements REQ-024 and fixes {issue:cancelled-orders}.\n\nRevenue is defined as completed orders only. See TDR-001.",
+      "commits": [
+        {
+          "author": "dev_02",
+          "email": "amehta@laptop.example.com",
+          "date": "2026-10-08T18:35:00+05:30",
+          "message": "REQ-024: Exclude cancelled orders from revenue",
+          "files": {
+            "sql/customer_revenue.sql": "-- Daily revenue per customer.\nSELECT\n    customer_id,\n    order_date,\n    SUM(amount) AS revenue\nFROM orders\nWHERE status <> 'cancelled'\nGROUP BY customer_id, order_date\nORDER BY customer_id, order_date;\n"
+          }
+        }
+      ],
+      "merged_at": "2026-10-09T09:45:00+05:30",
+      "merged_by": "dev_01",
+      "comments": [
+        "[Maya Iyer] The acceptance criteria ask for an automated test.",
+        "[Arjun Mehta] I will add it under TASK-021."
+      ]
+    },
+    {
+      "type": "issue",
+      "slug": "repeated-orders",
+      "title": "Orders appear twice when a file is sent again",
+      "body": "Fictional demo issue. The order count doubled after the order system sent the same file twice.",
+      "closed_by": "skip-repeated-orders"
+    },
+    {
+      "type": "pull_request",
+      "slug": "skip-repeated-orders",
+      "title": "Ignore repeated order rows",
+      "body": "Fixes {issue:repeated-orders}.\n\nKeeps the first row for each order ID, because copies are always identical. See TDR-004.",
+      "commits": [
+        {
+          "author": "dev_02",
+          "email": "arjun.mehta@example.com",
+          "date": "2026-10-19T11:15:00+05:30",
+          "message": "Ignore repeated order rows",
+          "files": {
+            "pipeline/orders.py": "\"\"\"Load order records.\"\"\"\n\nimport csv\nfrom decimal import Decimal\n\n\ndef load_orders(path):\n    \"\"\"Return one row per order ID, ignoring repeated copies.\"\"\"\n    orders = {}\n    with open(path, encoding=\"utf-8\", newline=\"\") as file:\n        for row in csv.DictReader(file):\n            row[\"amount\"] = Decimal(row[\"amount\"])\n            orders.setdefault(row[\"order_id\"], row)\n    return list(orders.values())\n"
+          }
+        },
+        {
+          "author": "dev_02",
+          "email": "arjun.mehta@example.com",
+          "date": "2026-10-19T12:05:00+05:30",
+          "message": "Test repeated order rows",
+          "files": {
+            "tests/test_orders.py": "\"\"\"Tests for REQ-011.\"\"\"\n\nfrom decimal import Decimal\n\nfrom pipeline.orders import load_orders\n\nHEADER = \"order_id,customer_id,amount,status\\n\"\n\n\ndef test_amounts_are_exact(tmp_path):\n    path = tmp_path / \"orders.csv\"\n    path.write_text(HEADER + \"O1,C1,10.10,completed\\n\")\n    assert load_orders(path)[0][\"amount\"] == Decimal(\"10.10\")\n\n\ndef test_repeated_order_is_loaded_once(tmp_path):\n    path = tmp_path / \"orders.csv\"\n    path.write_text(HEADER + \"O1,C1,10.10,completed\\n\" * 2)\n    assert len(load_orders(path)) == 1\n"
+          }
+        }
+      ],
+      "merged_at": "2026-10-20T10:30:00+05:30",
+      "merged_by": "dev_01",
+      "comments": []
+    },
+    {
+      "type": "commit",
+      "author": "dev_03",
+      "email": "leo.fernandes@example.com",
+      "date": "2026-10-21T09:55:00+05:30",
+      "message": "Fix typo in README",
+      "files": {
+        "README.md": "# Customer Analytics Demo\n\nFictional demonstration project for DevContinuity AI. The developers, company\nand data are invented.\n\nLoads customers, orders and payments, then reports customer revenue.\n"
+      }
+    },
+    {
+      "type": "pull_request",
+      "slug": "exclude-refunds",
+      "title": "Exclude refunded orders from revenue",
+      "body": "Implements REQ-025. Orders with the status refunded are no longer counted.",
+      "commits": [
+        {
+          "author": "dev_02",
+          "email": "arjun.mehta@example.com",
+          "date": "2026-11-04T14:20:00+05:30",
+          "message": "REQ-025: Exclude refunded orders",
+          "files": {
+            "sql/customer_revenue.sql": "-- Daily revenue per customer.\nSELECT\n    customer_id,\n    order_date,\n    SUM(amount) AS revenue\nFROM orders\nWHERE status NOT IN ('cancelled', 'refunded')\nGROUP BY customer_id, order_date\nORDER BY customer_id, order_date;\n"
+          }
+        },
+        {
+          "author": "dev_02",
+          "email": "arjun.mehta@example.com",
+          "date": "2026-11-04T15:10:00+05:30",
+          "message": "Test refunded orders",
+          "files": {
+            "tests/test_customer_revenue.py": "\"\"\"Tests for REQ-017 and REQ-025.\"\"\"\n\nimport sqlite3\nfrom pathlib import Path\n\nSQL = Path(\"sql/customer_revenue.sql\").read_text()\n\n\ndef revenue(*orders):\n    database = sqlite3.connect(\":memory:\")\n    database.execute(\"CREATE TABLE orders (customer_id, order_date, amount, status)\")\n    database.executemany(\"INSERT INTO orders VALUES (?, ?, ?, ?)\", orders)\n    return database.execute(SQL).fetchall()\n\n\ndef test_revenue_has_one_row_per_customer_and_day():\n    rows = revenue(\n        (\"C1\", \"2026-10-01\", 10, \"completed\"), (\"C1\", \"2026-10-01\", 5, \"completed\")\n    )\n    assert rows == [(\"C1\", \"2026-10-01\", 15)]\n\n\ndef test_fully_refunded_order_is_not_counted():\n    assert revenue((\"C1\", \"2026-10-01\", 10, \"refunded\")) == []\n"
+          }
+        }
+      ],
+      "merged_at": "2026-11-05T11:25:00+05:30",
+      "merged_by": "dev_01",
+      "comments": []
+    },
+    {
+      "type": "issue",
+      "slug": "server-outage",
+      "title": "Daily load stops when the file server is briefly unavailable",
+      "body": "Fictional demo issue. A two-minute outage stopped the whole load, and someone had to restart it by hand.",
+      "closed_by": "retry-loads"
+    },
+    {
+      "type": "pull_request",
+      "slug": "retry-loads",
+      "title": "Try again after short connection problems",
+      "body": "Fixes {issue:server-outage}.\n\nWaits longer after each attempt, then stops with the original error.",
+      "commits": [
+        {
+          "author": "dev_01",
+          "email": "maya.iyer@example.com",
+          "date": "2026-11-11T10:50:00+05:30",
+          "message": "Try again after connection problems",
+          "files": {
+            "pipeline/retry.py": "\"\"\"Repeat work that fails for a short time.\"\"\"\n\nimport time\n\n\ndef attempt(action, tries=3, wait=30, sleep=time.sleep):\n    \"\"\"Run an action again after a connection problem, then give up.\"\"\"\n    for number in range(1, tries + 1):\n        try:\n            return action()\n        except OSError:\n            if number == tries:\n                raise\n            sleep(wait * number)\n"
+          }
+        },
+        {
+          "author": "dev_01",
+          "email": "maya.iyer@example.com",
+          "date": "2026-11-11T12:30:00+05:30",
+          "message": "Test repeated attempts",
+          "files": {
+            "tests/test_retry.py": "\"\"\"Tests for repeating failed work.\"\"\"\n\nimport pytest\n\nfrom pipeline.retry import attempt\n\n\ndef test_second_try_can_succeed():\n    results = [OSError(\"offline\"), \"loaded\"]\n\n    def action():\n        result = results.pop(0)\n        if isinstance(result, OSError):\n            raise result\n        return result\n\n    assert attempt(action, sleep=lambda _: None) == \"loaded\"\n\n\ndef test_gives_up_after_the_last_try():\n    def action():\n        raise OSError(\"offline\")\n\n    with pytest.raises(OSError):\n        attempt(action, sleep=lambda _: None)\n"
+          }
+        }
+      ],
+      "merged_at": "2026-11-12T15:15:00+05:30",
+      "merged_by": "dev_02",
+      "comments": []
+    },
+    {
+      "type": "pull_request",
+      "slug": "load-history",
+      "title": "Record the history of every load",
+      "body": "Implements REQ-029. Failed loads are recorded before the error is raised again.",
+      "commits": [
+        {
+          "author": "dev_01",
+          "email": "maya.iyer@example.com",
+          "date": "2026-11-18T13:40:00+05:30",
+          "message": "REQ-029: Record load history",
+          "files": {
+            "pipeline/history.py": "\"\"\"Record the history of every load.\"\"\"\n\nfrom datetime import UTC, datetime\n\n\ndef run_load(name, load, history):\n    \"\"\"Run a load and append its outcome, even when it fails.\"\"\"\n    entry = {\"name\": name, \"started_at\": datetime.now(UTC), \"rows\": 0}\n    try:\n        rows = load()\n        entry.update(rows=len(rows), status=\"succeeded\")\n        return rows\n    except Exception:\n        entry[\"status\"] = \"failed\"\n        raise\n    finally:\n        entry[\"finished_at\"] = datetime.now(UTC)\n        history.append(entry)\n"
+          }
+        },
+        {
+          "author": "dev_01",
+          "email": "maya.iyer@example.com",
+          "date": "2026-11-18T15:00:00+05:30",
+          "message": "Test load history",
+          "files": {
+            "tests/test_history.py": "\"\"\"Tests for REQ-029.\"\"\"\n\nimport pytest\n\nfrom pipeline.history import run_load\n\n\ndef test_successful_load_is_recorded():\n    history = []\n    run_load(\"orders\", lambda: [1, 2], history)\n    assert (history[0][\"rows\"], history[0][\"status\"]) == (2, \"succeeded\")\n\n\ndef test_failed_load_is_recorded():\n    history = []\n    with pytest.raises(ZeroDivisionError):\n        run_load(\"orders\", lambda: 1 / 0, history)\n    assert history[0][\"status\"] == \"failed\"\n"
+          }
+        }
+      ],
+      "merged_at": "2026-11-19T10:05:00+05:30",
+      "merged_by": "dev_02",
+      "comments": []
+    },
+    {
+      "type": "issue",
+      "slug": "partial-refunds",
+      "title": "Partial refunds are not subtracted from revenue",
+      "body": "Fictional demo issue. An order of 100 with 30 returned still counts as 100. REQ-025 was changed on 2026-11-20 to cover this.",
+      "closed_by": null
+    },
+    {
+      "type": "commit",
+      "author": "dev_02",
+      "email": "amehta@laptop.example.com",
+      "date": "2026-11-26T19:10:00+05:30",
+      "message": "Update payments",
+      "files": {
+        "pipeline/payments.py": "\"\"\"Load payment records.\"\"\"\n\nimport csv\nfrom decimal import ROUND_HALF_EVEN, Decimal\n\n\ndef load_payments(path):\n    \"\"\"Return payments with two decimal places.\"\"\"\n    with open(path, encoding=\"utf-8\", newline=\"\") as file:\n        return [\n            {**row, \"amount\": _round(Decimal(row[\"amount\"]))}\n            for row in csv.DictReader(file)\n        ]\n\n\ndef _round(amount):\n    return amount.quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_EVEN)\n"
+      }
+    },
+    {
+      "type": "issue",
+      "slug": "one-cent",
+      "title": "Payment totals differ by one cent from the finance report",
+      "body": "Fictional demo issue. Some totals changed at the end of November. The cause is unknown.",
+      "closed_by": null
+    },
+    {
+      "type": "issue",
+      "slug": "visible-emails",
+      "title": "Customer emails are visible in the weekly report",
+      "body": "Fictional demo issue. Full email addresses are shown. REQ-022 says they must be masked, and TASK-020 is marked done.",
+      "closed_by": null
+    },
+    {
+      "type": "issue",
+      "slug": "duplicate-customers",
+      "title": "The same customer appears twice with different capital letters",
+      "body": "Fictional demo issue. ana@example.com and Ana@example.com are two customers. Related requirement: REQ-027.",
+      "closed_by": null
+    },
+    {
+      "type": "pull_request",
+      "slug": "deduplicate-customers",
+      "title": "Remove duplicate customer records",
+      "body": "Work in progress for REQ-027 and {issue:duplicate-customers}. The matching rule is recorded in TDR-003.",
+      "commits": [
+        {
+          "author": "dev_01",
+          "email": "maya.iyer@example.com",
+          "date": "2026-12-02T16:20:00+05:30",
+          "message": "REQ-027: Rank duplicate customers by email",
+          "files": {
+            "sql/deduplicate_customers.sql": "-- Keep the most recently updated record for each email.\nWITH ranked AS (\n    SELECT\n        *,\n        ROW_NUMBER() OVER (\n            PARTITION BY LOWER(email)\n            ORDER BY updated_at DESC\n        ) AS position\n    FROM customers\n)\nSELECT customer_id, name, email, country, updated_at\nFROM ranked\nWHERE position = 1;\n"
+          }
+        }
+      ],
+      "merged_at": null,
+      "merged_by": "dev_02",
+      "comments": [
+        "[Leo Fernandes] Should we also trim spaces around the email?"
+      ]
+    },
+    {
+      "type": "issue",
+      "slug": "missing-customers",
+      "title": "Lifetime value is missing for customers without orders",
+      "body": "Fictional demo issue. REQ-019 says these customers must show zero. Assigned to Arjun Mehta.",
+      "closed_by": null
+    },
+    {
+      "type": "pull_request",
+      "slug": "lifetime-value",
+      "title": "Calculate customer lifetime value",
+      "body": "Work in progress for REQ-019. Not ready to merge. See {issue:missing-customers}.",
+      "commits": [
+        {
+          "author": "dev_02",
+          "email": "arjun.mehta@example.com",
+          "date": "2026-12-07T11:30:00+05:30",
+          "message": "REQ-019: Add first version of lifetime value",
+          "files": {
+            "sql/lifetime_value.sql": "-- Total value of each customer since the first order.\nSELECT\n    c.customer_id,\n    SUM(o.amount) AS lifetime_value\nFROM customers AS c\nJOIN orders AS o ON o.customer_id = c.customer_id\nGROUP BY c.customer_id;\n"
+          }
+        },
+        {
+          "author": "dev_02",
+          "email": "arjun.mehta@example.com",
+          "date": "2026-12-08T17:55:00+05:30",
+          "message": "REQ-019: Leave out cancelled orders",
+          "files": {
+            "sql/lifetime_value.sql": "-- Total value of each customer since the first order.\n-- TODO: customers without orders are missing.\nSELECT\n    c.customer_id,\n    SUM(o.amount) AS lifetime_value\nFROM customers AS c\nJOIN orders AS o ON o.customer_id = c.customer_id\nWHERE o.status <> 'cancelled'\nGROUP BY c.customer_id;\n"
+          }
+        }
+      ],
+      "merged_at": null,
+      "merged_by": "dev_01",
+      "comments": [
+        "[Arjun Mehta] The JOIN drops customers without orders. A LEFT JOIN is needed, but I have not tested it."
+      ]
+    },
+    {
+      "type": "pull_request",
+      "slug": "quarantine-rows",
+      "title": "Quarantine invalid rows",
+      "body": "Work in progress for REQ-016. The reason for this approach is recorded in TDR-005.",
+      "commits": [
+        {
+          "author": "dev_03",
+          "email": "leo.fernandes@example.com",
+          "date": "2026-12-14T14:05:00+05:30",
+          "message": "REQ-016: Separate invalid rows with a reason",
+          "files": {
+            "pipeline/quarantine.py": "\"\"\"Keep invalid rows for review.\"\"\"\n\n\ndef split_rows(rows, find_problem):\n    \"\"\"Return valid rows and quarantined rows with a reason.\"\"\"\n    valid, quarantined = [], []\n    for row in rows:\n        reason = find_problem(row)\n        if reason:\n            quarantined.append({\"row\": row, \"reason\": reason})\n        else:\n            valid.append(row)\n    return valid, quarantined\n"
+          }
+        }
+      ],
+      "merged_at": null,
+      "merged_by": "dev_01",
+      "comments": []
+    },
+    {
+      "type": "issue",
+      "slug": "late-dashboard",
+      "title": "Dashboard refresh finished at 09:40",
+      "body": "Fictional demo issue. The morning meeting used old data. Related requirement: REQ-021.",
+      "closed_by": null
+    }
+  ]
+}

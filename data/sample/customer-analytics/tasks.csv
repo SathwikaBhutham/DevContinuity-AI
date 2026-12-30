@@ -1,5 +1,21 @@
 task_id,description,assigned_to,priority,status,requirement_id,due_date
+TASK-010,Load customer records from the CRM export,dev_01,High,done,REQ-010,2026-09-18
+TASK-011,Load daily order records,dev_02,High,done,REQ-011,2026-09-22
+TASK-012,Load payment records,dev_02,Medium,Done,REQ-012,2026-09-25
+TASK-013,Reject rows without a customer ID,dev_01,High,completed,REQ-013,2026-09-25
+TASK-014,Standardize country codes,dev_03,Low,done,REQ-014,2026-10-02
+TASK-015,Convert all times to UTC,dev_01,Medium,done,REQ-015,2026-10-02
+TASK-016,Quarantine invalid rows with a reason,dev_03,Medium,in progress,REQ-016,2026-12-18
+TASK-017,Build the daily customer revenue table,dev_02,High,done,REQ-017,2026-10-06
 TASK-018,Exclude cancelled orders from customer revenue,dev_02,High,done,REQ-024,2026-10-09
+TASK-019,Calculate customer lifetime value,dev_02,Medium,In Progress,REQ-019,2026-12-11
+TASK-020,Mask customer emails in reports,dev_03,High,done,REQ-022,2026-10-16
 TASK-021,Add a test for cancelled orders in revenue,dev_02,High,open,REQ-024,2026-10-16
 TASK-022,Remove duplicate customer records during loading,dev_01,Medium,in progress,REQ-027,2026-10-23
 TASK-023,"Document the pipeline, including restart steps",dev_03,Low,open,,2026-10-30
+TASK-024,Exclude refunded orders from revenue,dev_02,High,done,REQ-025,2026-11-06
+TASK-025,Repeat failed file loads automatically,dev_01,Medium,done,REQ-023,2026-11-13
+TASK-026,Build the monthly retention report,dev_01,Medium,open,REQ-018,2027-01-15
+TASK-027,Refresh dashboards before 07:00,,Medium,open,REQ-021,2027-01-22
+TASK-028,Delete records older than 24 months,dev_03,Low,open,REQ-028,2027-01-29
+TASK-029,Record the history of every load,dev_01,Low,done,REQ-029,2026-11-20

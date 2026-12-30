@@ -1,0 +1,4 @@
+developer_id,name,emails,role,joined,left
+dev_01,Maya Iyer,maya.iyer@example.com,Data Engineer,2026-09-07,
+dev_02,Arjun Mehta,arjun.mehta@example.com;amehta@laptop.example.com,Analytics Engineer,2026-09-07,2026-12-11
+dev_03,Leo Fernandes,leo.fernandes@example.com,Junior Data Engineer,2026-09-28,

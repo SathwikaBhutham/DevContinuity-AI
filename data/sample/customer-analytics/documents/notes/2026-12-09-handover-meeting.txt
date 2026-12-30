@@ -1,0 +1,9 @@
+Fictional demonstration data.
+
+Handover meeting, 2026-12-09
+Present: Maya Iyer, Arjun Mehta, Leo Fernandes
+
+- Arjun leaves the project on 2026-12-11.
+- Lifetime value (REQ-019) is not finished. Customers without orders are missing.
+- The test for cancelled orders (TASK-021) was never written.
+- Leo will take over the revenue SQL. He has not worked on it before.
