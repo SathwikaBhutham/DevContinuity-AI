@@ -32,6 +32,7 @@ class GitHubCollector:
     def repository(self) -> RawRecord:
         """Collect the repository's own details."""
         data = self._client.get(self._base).json()
+        data.pop("temp_clone_token", None)  # A credential: never store it.
         return self._record(
             SourceType.REPOSITORY,
             source_id=str(data["id"]),

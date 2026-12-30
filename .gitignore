@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Collected and processed project data
+data/bronze/
+data/silver/
+data/gold/
