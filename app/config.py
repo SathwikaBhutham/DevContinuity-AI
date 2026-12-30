@@ -21,6 +21,8 @@ class Settings:
     db_name: str
     db_user: str
     db_password: str = field(repr=False)
+    db_password: str = field(repr=False)
+    github_token: str | None = field(default=None, repr=False)
 
 
 def _require(name: str) -> str:
@@ -41,4 +43,5 @@ def load_settings() -> Settings:
         db_name=_require("DB_NAME"),
         db_user=_require("DB_USER"),
         db_password=_require("DB_PASSWORD"),
+        github_token=os.getenv("GITHUB_TOKEN") or None,
     )

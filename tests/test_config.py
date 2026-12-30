@@ -38,3 +38,12 @@ def test_missing_setting_gives_clear_error(monkeypatch):
 
 def test_password_is_hidden_when_printed():
     assert "dummy-password" not in repr(load_settings())
+
+
+def test_github_token_is_hidden_and_optional(monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "dummy-token")
+    assert load_settings().github_token == "dummy-token"
+    assert "dummy-token" not in repr(load_settings())
+
+    monkeypatch.delenv("GITHUB_TOKEN")
+    assert load_settings().github_token is None
