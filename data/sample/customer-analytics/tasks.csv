@@ -1,0 +1,5 @@
+task_id,description,assigned_to,priority,status,requirement_id,due_date
+TASK-018,Exclude cancelled orders from customer revenue,dev_02,High,done,REQ-024,2026-10-09
+TASK-021,Add a test for cancelled orders in revenue,dev_02,High,open,REQ-024,2026-10-16
+TASK-022,Remove duplicate customer records during loading,dev_01,Medium,in progress,REQ-027,2026-10-23
+TASK-023,"Document the pipeline, including restart steps",dev_03,Low,open,,2026-10-30
