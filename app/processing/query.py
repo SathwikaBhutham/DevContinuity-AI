@@ -3,7 +3,7 @@
 import argparse
 
 from app.processing.spark import create_spark
-from app.processing.tables import DATA
+from app.processing.tables import register_views
 
 
 def main() -> None:
@@ -12,11 +12,7 @@ def main() -> None:
     sql = parser.parse_args().sql
     spark = create_spark("query")
     try:
-        for log in sorted(DATA.glob("*/*/_delta_log")):
-            folder = log.parent
-            view = f"{folder.parent.name}_{folder.name}"
-            table = spark.read.format("delta").load(str(folder))
-            table.createOrReplaceTempView(view)
+        register_views(spark)
         spark.sql(sql).show(100, truncate=60)
     finally:
         spark.stop()

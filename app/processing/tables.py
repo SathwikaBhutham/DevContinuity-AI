@@ -38,3 +38,13 @@ def write_table(table: DataFrame, layer: str, name: str, project_id: str) -> Non
         .option("replaceWhere", f"project_id = '{project_id}'")
         .save(str(DATA / layer / name))
     )
+
+
+def register_views(spark: SparkSession, project_id: str | None = None) -> None:
+    """Make every Delta table available to SQL, e.g. as silver_tasks."""
+    for log in sorted(DATA.glob("*/*/_delta_log")):
+        folder = log.parent
+        table = spark.read.format("delta").load(str(folder))
+        if project_id:
+            table = table.filter(F.col("project_id") == project_id)
+        table.createOrReplaceTempView(f"{folder.parent.name}_{folder.name}")
