@@ -2,7 +2,7 @@
 
 **Engineering Knowledge & Project Intelligence Platform**
 
-> Status: in development. The foundation and data collection (Modules 1-2) are built. The
+> Status: in development. The foundation, data collection and data pipeline (Modules 1-3) are built. The
 > features listed below are planned.
 
 DevContinuity AI will connect project requirements, code changes, technical
@@ -64,7 +64,34 @@ python -m app.ingestion.sync --project customer-analytics --repository owner/nam
 Each source is optional. Running the command again collects only what changed.
 Collected data is stored in `data/bronze`, which Git ignores.
 
+## Build the Silver and Gold tables
+
+PySpark runs in Linux. On Windows, use WSL with Ubuntu 24.04 and Java 17:
+
+```bash
+sudo apt install -y openjdk-17-jre-headless python3-venv
+python3 -m venv ~/.venvs/devcontinuity
+source ~/.venvs/devcontinuity/bin/activate
+pip install -r requirements-spark.txt
+```
+
+Then run the pipeline from the project folder:
+
+```bash
+python -m app.processing.pipeline --project customer-analytics --developers data/sample/customer-analytics/developers.csv
+```
+
+It cleans the data, checks it, and builds the Gold tables only if there are no
+errors. Ask questions in SQL:
+
+```bash
+python -m app.processing.query "SELECT requirement_id, status FROM gold_requirements"
+```
+
 ## Run the tests
+
+In Windows, the Spark tests are skipped. In Linux, run
+`python -m pytest -m "not integration"` to include them.
 
 ```powershell
 python -m pytest -v

@@ -23,7 +23,7 @@ so that project knowledge survives team changes.
 | Database, `core` schema, owner and app roles | `scripts/create_database.sql` | Built |
 | Tests for the components above | `tests` | Built |
 | Ingestion from GitHub, documents and task files | `app/ingestion` | Built. Run history is kept in files until Module 4 |
-| Bronze, Silver, Gold processing | `app/processing` | Planned (Module 3) |
+| Silver, quality checks and Gold | `app/processing` | Built |
 | ORM models, migrations, repositories | `app/database` | Planned (Module 4) |
 | Four intelligence modules | `app/intelligence` | Planned (Modules 5-8) |
 | Retrieval preparation and search | `app/rag` | Planned (Module 7) |
@@ -94,6 +94,50 @@ flowchart LR
 | Bronze | Original records plus ingestion metadata. Append-only |
 | Silver | One current, cleaned version of each record, with extracted requirement IDs |
 | Gold | Analytical datasets, such as requirement status and developer activity |
+
+### Tables
+
+| Silver table | One row for each |
+|---|---|
+| `developers`, `tasks`, `requirements` | Person, task, requirement |
+| `documents` | Page or heading of a document |
+| `commits`, `commit_files` | Commit, and file changed in it |
+| `pull_requests`, `pull_request_commits` | Pull request, and commit in it |
+| `issues` | Issue |
+| `requirement_mentions` | Place where a requirement ID appears, with the text as evidence |
+| `quarantine`, `quality_results` | Rejected row, and result of a check |
+
+| Gold table | Question |
+|---|---|
+| `requirements` | Which requirements have code and tests, and which need review? |
+| `developer_activity` | What did each person do, and what is unfinished? |
+| `code_changes` | What changed, who changed it, and why? |
+| `decisions` | What was decided, and what else was considered? |
+| `open_issues` | Which problems are not solved? |
+| `knowledge_gaps` | What is missing or unexplained? |
+
+### Requirement status
+
+The first rule that fits is used.
+
+| Status | Rule |
+|---|---|
+| `needs_review` | A task is done but no code is linked, or the requirement changed after the code |
+| `evidence_complete` | Merged code and a test |
+| `not_tested` | Merged code without a test |
+| `in_progress` | An open pull request or an active task |
+| `not_started` | None of these |
+
+Gold never reports `completed`. Only a person can confirm that a test covers the
+acceptance criteria (Module 5).
+
+### Updating
+
+- The pipeline does nothing when Bronze, the developer list and the code are
+  unchanged since the last successful run.
+- Otherwise it recalculates the project and merges only changed rows.
+- An error in a quality check stops the run before Gold is changed.
+- Developer identities come from a reference file, not from Bronze.
 
 ### Reliability
 
@@ -307,6 +351,7 @@ a separate monitoring platform.
 | Separate owner and app roles | The app cannot change or drop tables | Two passwords to manage |
 | Synchronous database access | Simpler code and easier debugging | A thread waits during each query |
 | PySpark and Delta Lake | Versioned tables and merges, and a path to larger data | More setup than demonstration volumes need |
+| Spark in WSL, not Windows | Saving files on Windows needs unofficial programs | Two environments to maintain |
 | FAISS | Fast, free and runs locally | Must be kept in sync with PostgreSQL |
 | Hybrid search with reranking | Finds both similar meaning and exact IDs | Slower than a single search |
 | Local LLM through Ollama | No API cost, data stays local | Quality and speed depend on hardware |
@@ -323,8 +368,8 @@ measurements show that waiting threads are the bottleneck.
 |---|---|---|
 | How are deleted GitHub records detected? Incremental sync does not see them | Accepted as a limitation for now | Revisit after Module 10 |
 | How large is the sync overlap window? | Decided: 10 minutes | Done |
-| Where are quarantined records stored? | Delta table or PostgreSQL | Module 3 |
-| How do `Implemented` and `Not tested` differ? The planned meanings overlap | Merge them, or track test status separately | Module 5 |
+| Where are quarantined records stored? | Decided: a Delta table | Done |
+| How do `Implemented` and `Not tested` differ? The planned meanings overlap | Decided: merged into `not_tested` | Done |
 | Who may verify evidence? | Any user, or team leads only | Module 5 |
 | Which embedding model and chunk size? | Compare on evaluation questions | Module 7 |
 | One FAISS index per project, or one shared index? | Per project isolates access. Shared is simpler | Module 7 |

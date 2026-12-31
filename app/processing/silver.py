@@ -33,8 +33,8 @@ def build_silver(
 
     def save(name: str, table: DataFrame) -> DataFrame:
         table = table.cache()
-        write_table(table, "silver", name, project_id)
-        print(f"{name:<22} {table.count():>4} rows")
+        changes = write_table(table, "silver", name, project_id)
+        print(f"silver {name:<22} {table.count():>4} rows   {changes}")
         return table
 
     rows = spark.read.csv(str(developers_file), header=True)
@@ -50,7 +50,8 @@ def build_silver(
         clean_requirements(documents), "requirement", "requirement_id"
     )
     requirements = save("requirements", requirements)
-    save("quarantine", bad_tasks.unionByName(bad_requirements))
+    rejected = bad_tasks.unionByName(bad_requirements)
+    save("quarantine", rejected.dropDuplicates(["source_type", "source_id", "original"]))
 
     records = read(SourceType.COMMIT, github.COMMIT_PAYLOAD)
     commits = save("commits", github.clean_commits(records, developers))

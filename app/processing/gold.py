@@ -286,8 +286,8 @@ def build_gold(spark: SparkSession, project_id: str) -> None:
     for name, sql in TABLES.items():
         table = spark.sql(sql).withColumn("project_id", F.lit(project_id)).cache()
         table.createOrReplaceTempView(f"gold_{name}")
-        write_table(table, "gold", name, project_id)
-        print(f"{name:<22} {table.count():>4} rows")
+        changes = write_table(table, "gold", name, project_id)
+        print(f"gold   {name:<22} {table.count():>4} rows   {changes}")
 
 
 def main() -> None:

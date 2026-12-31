@@ -8,21 +8,10 @@ from pyspark.sql import functions as F
 
 from app.ingestion.records import SourceType
 from app.processing.spark import create_spark
-from app.processing.tables import read_latest, register_views, write_table
+from app.processing.tables import KEYS, read_latest, register_views, write_table
 
 ERROR, WARNING = "error", "warning"
 
-KEYS = {
-    "developers": ["developer_id"],
-    "tasks": ["task_id"],
-    "requirements": ["requirement_id"],
-    "documents": ["file_path", "section_number"],
-    "commits": ["commit_id"],
-    "commit_files": ["commit_id", "file_path"],
-    "pull_requests": ["pull_request"],
-    "pull_request_commits": ["pull_request", "commit_id"],
-    "issues": ["issue"],
-}
 SOURCES = {
     SourceType.TASK: ("tasks", "task_id"),
     SourceType.DOCUMENT: ("documents", "file_path"),
@@ -66,7 +55,11 @@ def completeness_check(source: str, table: str, key: str) -> Check:
 
 
 CHECKS = [
-    *(key_check(table, keys) for table, keys in KEYS.items()),
+    *(
+        key_check(table, keys)
+        for table, keys in KEYS["silver"].items()
+        if table not in ("quarantine", "quality_results", "requirement_mentions")
+    ),
     *(completeness_check(s.value, table, key) for s, (table, key) in SOURCES.items()),
     Check(
         "developers: an email belongs to one person",
@@ -121,26 +114,31 @@ def run_checks(spark: SparkSession, project_id: str) -> DataFrame:
     ).withColumn("checked_at", F.current_timestamp())
 
 
+def check_silver(spark: SparkSession, project_id: str) -> int:
+    """Check one project, save and print the results, and count the errors."""
+    register_views(spark, project_id)
+    for source in SOURCES:
+        records = read_latest(spark, project_id, source, "STRING")
+        records.createOrReplaceTempView(f"bronze_{source.value}")
+    results = run_checks(spark, project_id).cache()
+    write_table(results, "silver", "quality_results", project_id)
+    failed = results.filter("failures > 0").orderBy("severity", "check_name")
+    for row in failed.collect():
+        label = f"{row.severity.upper()} {row.check_name}"
+        print(f"{label}: {row.failures} ({', '.join(row.examples)})")
+    errors = failed.filter(F.col("severity") == ERROR).count()
+    warnings = failed.count() - errors
+    print(f"{results.count()} checks: {errors} errors, {warnings} warnings")
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True)
     project_id = parser.parse_args().project
     spark = create_spark("quality")
     try:
-        register_views(spark, project_id)
-        for source in SOURCES:
-            records = read_latest(spark, project_id, source, "STRING")
-            records.createOrReplaceTempView(f"bronze_{source.value}")
-        results = run_checks(spark, project_id).cache()
-        write_table(results, "silver", "quality_results", project_id)
-        failed = results.filter("failures > 0").orderBy("severity", "check_name")
-        for row in failed.collect():
-            label = f"{row.severity.upper()} {row.check_name}"
-            print(f"{label}: {row.failures} ({', '.join(row.examples)})")
-        errors = failed.filter(F.col("severity") == ERROR).count()
-        warnings = failed.count() - errors
-        print(f"{results.count()} checks: {errors} errors, {warnings} warnings")
-        return 1 if errors else 0
+        return 1 if check_silver(spark, project_id) else 0
     finally:
         spark.stop()
 
