@@ -1,11 +1,17 @@
 """Answer questions about requirements and their evidence."""
 
 from datetime import date, datetime
+from typing import Self
 
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
-from app.database.models import Relationship, RelationshipEvidence
+from app.database.models import (
+    Relationship,
+    RelationshipEvidence,
+    Requirement,
+    RequirementReview,
+)
 from app.database.repositories.requirements import (
     ItemDetails,
     RequirementRepository,
@@ -72,6 +78,18 @@ class Review(FromDatabase):
     reviewed_by: str
     comment: str | None
     reviewed_at: datetime
+    outdated: bool = False
+
+    @classmethod
+    def from_row(cls, row: RequirementReview, requirement: Requirement) -> Self:
+        """Mark the review as outdated if something changed after it."""
+        code, text = requirement.last_code_at, requirement.changed_on
+        review = cls.model_validate(row)
+        review.outdated = bool(
+            (code and code > row.reviewed_at)
+            or (text and text > row.reviewed_at.date())
+        )
+        return review
 
 
 class Trace(BaseModel):
@@ -125,7 +143,7 @@ class TraceabilityService:
         review = self._requirements.latest_review(project_id, requirement_id)
         return Trace(
             requirement=RequirementDetails.model_validate(requirement),
-            latest_review=Review.model_validate(review) if review else None,
+            latest_review=Review.from_row(review, requirement) if review else None,
             items=sorted(items.values(), key=lambda i: (i.depth, i.type, i.id)),
         )
 

@@ -7,6 +7,7 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.database.connection import session_scope
+from app.services.reviews import ReviewService
 from app.services.traceability import TraceabilityService
 
 
@@ -16,10 +17,18 @@ def get_session() -> Iterator[Session]:
         yield session
 
 
-def get_traceability(
-    session: Annotated[Session, Depends(get_session)],
-) -> TraceabilityService:
+# "function" saves the changes before the answer is sent, so a failed save
+# can never be reported as a success.
+DatabaseSession = Annotated[Session, Depends(get_session, scope="function")]
+
+
+def get_traceability(session: DatabaseSession) -> TraceabilityService:
     return TraceabilityService(session)
 
 
+def get_reviews(session: DatabaseSession) -> ReviewService:
+    return ReviewService(session)
+
+
 Traceability = Annotated[TraceabilityService, Depends(get_traceability)]
+Reviews = Annotated[ReviewService, Depends(get_reviews)]
