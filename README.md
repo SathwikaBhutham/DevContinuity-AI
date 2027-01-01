@@ -2,13 +2,14 @@
 
 **Engineering Knowledge & Project Intelligence Platform**
 
-> **Status: v0.8.0-dev - Module 8 Foundation Complete**
+> **Status: v0.9.0-dev - Module 9 Complete**
 > 
 > ✅ Modules 1-5: Data pipeline, database, traceability intelligence, professional UI  
 > ✅ Module 6: Code change tracking and analysis  
 > ✅ Module 7: Duplicate work detection with BM25 search  
-> ✅ Module 8 (Foundation): Evidence-backed handover reports  
-> ⏳ Modules 9-10: AI Assistant, Full Application
+> ✅ Module 8: Evidence-backed handover reports  
+> ✅ Module 9: AI Assistant with local Ollama (Mistral 7B)  
+> ⏳ Module 10: Full SaaS Application with UI
 
 DevContinuity AI will connect project requirements, code changes, technical
 decisions, past solutions and developer contributions in one place.
@@ -147,15 +148,78 @@ of each component.
 - Tests for handover summary endpoint
 - All 115 tests passing
 
-## Modules 9-10 (Planned)
+## Module 9: AI Assistant (Ollama)
 
-| Module | Feature | Status |
-|--------|---------|--------|
-| 9 | AI Assistant (Ollama) | Planned |
-| 10 | Full SaaS Application | Planned |
+### ✅ Local LLM Integration
+- **Mistral 7B:** Efficient local model (~5 GB, no cloud dependency)
+- **RAG Pipeline:** Retrieval-Augmented Generation for accurate answers
+- **Evidence-backed:** Every answer includes citations with sources
+- **No API costs:** Runs entirely locally
 
-### 📌 **UI REMINDER FOR MODULE 10**
-Before designing or modifying the UI for Module 10, ask the owner for design recommendations (layout, colors, style, pages, examples they like). Offer 2-3 short options and wait for approval.
+### ✅ Retrieval System
+- **BM25 search:** Find relevant requirements, commits, decisions, documents
+- **Context window:** Top 5 chunks per question for context
+- **Relevance scoring:** Jaccard similarity + overlap ranking
+- **Stop word filtering:** Focus on meaningful terms
+
+### ✅ Answer Generation
+- **Ollama integration:** HTTP API to local Mistral model
+- **Context building:** Structure retrieved chunks for LLM
+- **Citation extraction:** Track which sources provided evidence
+- **Error handling:** Graceful fallback if Ollama unavailable
+
+### ✅ API Endpoints
+- `POST /api/projects/{project_id}/ask` — Ask a question (returns answer + citations)
+- `GET /api/projects/{project_id}/ai/health` — Check if Ollama is running
+- `GET /api/projects/{project_id}/ai/info` — Get AI assistant information
+
+### ✅ Test Coverage
+- Tests for AI health check
+- Tests for AI information endpoint
+- All 117 tests passing
+
+### 🚀 How to Use
+
+**Prerequisites:**
+- Ollama installed: https://ollama.ai
+- Mistral model downloaded: `ollama pull mistral`
+- Ollama running: `ollama serve` (on port 11434)
+
+**Example Query:**
+```bash
+curl -X POST http://localhost:8000/api/projects/customer-analytics/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What authentication methods are implemented?"}'
+
+# Response:
+{
+  "question": "What authentication methods are implemented?",
+  "answer": "Based on the project documentation, several authentication methods...",
+  "citations": [
+    {
+      "source_id": "REQ-001",
+      "source_type": "requirement",
+      "source_title": "User Authentication",
+      "relevance_score": 0.95,
+      "excerpt": "Implement secure login flow..."
+    }
+  ],
+  "model": "mistral",
+  "generation_time_ms": 2450,
+  "retrieval_time_ms": 145
+}
+```
+
+## Module 10: Full SaaS Application (Planned)
+
+### 📌 **IMPORTANT: UI DESIGN REQUIRED**
+Before building the UI for Module 10, **ask the owner for design recommendations:**
+- Layout and page structure
+- Colors and styling (reference professional SaaS if needed)
+- Which features to showcase
+- Examples of designs they like
+
+Offer 2-3 short layout options and wait for approval before implementing.
 
 ## Setup (Windows PowerShell)
 

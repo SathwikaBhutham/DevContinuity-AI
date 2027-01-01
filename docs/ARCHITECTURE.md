@@ -45,14 +45,22 @@ so that project knowledge survives team changes.
 | BM25-like similarity scoring | `app/services/duplicate_detection.py` | **Built** |
 | Duplicate detection API endpoints | `app/api/duplicates.py` | **Built** |
 | Tests for duplicates | `tests/test_api.py` | **Built** |
-| **Module 8: Knowledge Continuity** | `app/services/handover.py`, `app/api/handover.py` | **Built (v0.8.0-dev)** |
+| **Module 8: Knowledge Continuity** | `app/services/handover.py`, `app/api/handover.py` | **Built (v0.8.0)** |
 | Handover report generation | `app/services/handover.py` | **Built** |
 | Evidence aggregation & analysis | `app/services/handover.py` | **Built** |
 | Lessons learned extraction | `app/services/handover.py` | **Built** |
 | Recommendations & insights | `app/services/handover.py` | **Built** |
 | Handover API endpoints | `app/api/handover.py` | **Built** |
 | Tests for handover | `tests/test_api.py` | **Built** |
-| **Modules 9-10: Future intelligence** | | Planned |
+| **Module 9: AI Assistant (Ollama)** | `app/services/ai_assistant.py`, `app/api/assistant.py` | **Built (v0.9.0-dev)** |
+| Local LLM with Mistral 7B | `app/services/ai_assistant.py` | **Built** |
+| RAG pipeline (retrieval + generation) | `app/services/ai_assistant.py` | **Built** |
+| Citation tracking & evidence | `app/services/ai_assistant.py` | **Built** |
+| Ollama integration | `app/services/ai_assistant.py` | **Built** |
+| Q&A API endpoints | `app/api/assistant.py` | **Built** |
+| Ollama health check | `app/api/assistant.py` | **Built** |
+| Tests for AI assistant | `tests/test_api.py` | **Built** |
+| **Module 10: Full SaaS Application** | | Planned |
 | Module 7: Duplicate Work Intelligence | | Planned |
 | Module 8: Knowledge Continuity | | Planned |
 | Module 9: AI Assistant (Ollama) | | Planned |

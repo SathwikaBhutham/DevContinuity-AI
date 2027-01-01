@@ -7,6 +7,7 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.database.connection import session_scope
+from app.services.ai_assistant import AIAssistantService
 from app.services.change_intelligence import ChangeIntelligenceService
 from app.services.coverage import CoverageService
 from app.services.duplicate_detection import DuplicateDetectionService
@@ -60,6 +61,10 @@ def get_handover(session: DatabaseSession) -> HandoverService:
     return HandoverService(session)
 
 
+def get_ai_assistant(session: DatabaseSession) -> AIAssistantService:
+    return AIAssistantService(session)
+
+
 Traceability = Annotated[TraceabilityService, Depends(get_traceability)]
 Reviews = Annotated[ReviewService, Depends(get_reviews)]
 Runs = Annotated[RunService, Depends(get_runs)]
@@ -68,3 +73,4 @@ Suggestions = Annotated[SuggestionsService, Depends(get_suggestions)]
 Changes = Annotated[ChangeIntelligenceService, Depends(get_changes)]
 Duplicates = Annotated[DuplicateDetectionService, Depends(get_duplicates)]
 Handover = Annotated[HandoverService, Depends(get_handover)]
+AIAssistant = Annotated[AIAssistantService, Depends(get_ai_assistant)]

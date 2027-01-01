@@ -285,3 +285,23 @@ def test_get_handover_summary(session, client):
     assert "total_in_progress" in result
     assert "total_open" in result
     assert "recommendations" in result
+
+
+def test_ai_health_check(session, client):
+    """Check if AI assistant is healthy."""
+    result = client.get(f"/api/projects/{PROJECT}/ai/health").json()
+
+    assert result["project_id"] == PROJECT
+    assert "ollama" in result
+    assert "ready" in result
+    assert isinstance(result["ready"], bool)
+
+
+def test_ai_info(session, client):
+    """Get AI assistant information."""
+    result = client.get(f"/api/projects/{PROJECT}/ai/info").json()
+
+    assert result["project_id"] == PROJECT
+    assert "model" in result
+    assert "features" in result
+    assert isinstance(result["features"], list)
