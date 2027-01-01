@@ -1,0 +1,29 @@
+"""Spacing scale for DevContinuity AI."""
+
+# Spacing scale (in pixels)
+SPACING_XS = 4
+SPACING_SM = 8
+SPACING_MD = 16
+SPACING_LG = 24
+SPACING_XL = 32
+SPACING_2XL = 40
+SPACING_3XL = 48
+
+# Common spacing combinations
+PADDING_CARD = SPACING_MD
+PADDING_SECTION = SPACING_LG
+MARGIN_SECTION = SPACING_XL
+GAP_COLUMNS = SPACING_LG
+GAP_ROWS = SPACING_MD
+GAP_ITEMS = SPACING_SM
+
+# Border radius
+BORDER_RADIUS_SM = 4
+BORDER_RADIUS_MD = 8
+BORDER_RADIUS_LG = 12
+BORDER_RADIUS_FULL = 9999
+
+# Shadows
+SHADOW_SM = "0 1px 2px 0 rgba(0, 0, 0, 0.05)"
+SHADOW_MD = "0 4px 6px -1px rgba(0, 0, 0, 0.1)"
+SHADOW_LG = "0 10px 15px -3px rgba(0, 0, 0, 0.1)"
