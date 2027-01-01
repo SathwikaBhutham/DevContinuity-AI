@@ -12,3 +12,4 @@ pyarrow==27.0.0
 fastapi==0.170.9
 uvicorn==0.55.0
 httpx2==2.13.1
+streamlit==1.41.1
