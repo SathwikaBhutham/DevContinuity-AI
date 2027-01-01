@@ -3,6 +3,10 @@
 from contextlib import contextmanager
 
 import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("deltalake")
+
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, ProgrammingError
