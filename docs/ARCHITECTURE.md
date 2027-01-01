@@ -27,10 +27,17 @@ so that project knowledge survives team changes.
 | ORM models, migrations, repositories | `app/database`, `migrations` | Built |
 | Load job from the lake to PostgreSQL | `app/processing/publish.py` | Built |
 | Requirement trace, reviews and run history | `app/services` | Built |
-| Four intelligence modules | `app/intelligence` | Planned (Modules 5-8) |
-| Retrieval preparation and search | `app/rag` | Planned (Module 7) |
-| AI project assistant | `app/rag` | Planned (Module 9) |
-| API | `app/api` | Partly built: requirements, reviews, run history, health. The rest in Module 10 |
+| **Module 5: Requirement Traceability** | `app/services/coverage.py`, `app/services/suggestions.py` | **Built** |
+| Coverage analysis (implementation, test, criteria, verification) | `app/services/coverage.py` | Built |
+| Missing evidence detection | `app/database/models.py` `MissingEvidenceFinding` | Built |
+| Suggested links by ID matching | `app/services/suggestions.py` | Built |
+| Acceptance criteria tracking | `app/database/models.py` `AcceptanceCriteriaCheck` | Built |
+| Coverage and traceability API | `app/api/coverage.py` | Built |
+| **Modules 6-9: Future intelligence modules** | `app/intelligence`, `app/rag` | Planned |
+| Duplicate Work Intelligence | | Module 7 |
+| Code Change Intelligence | | Module 6 |
+| AI assistant with retrieval | | Module 9 |
+| API (additional endpoints) | `app/api` | Modules 6-10 |
 | Frontend | `frontend` | Planned (Module 10) |
 
 ## 3. High-level architecture
@@ -293,6 +300,9 @@ All addresses except health start with `/api/projects/{project_id}`.
 |---|---|
 | `GET /requirements` | List requirements, optionally by evidence status |
 | `GET /requirements/{requirement_id}/trace` | Everything linked to a requirement, with evidence |
+| `GET /coverage` | **Module 5:** Implementation, test, criteria and verification coverage for all requirements |
+| `GET /requirements/{requirement_id}/suggestions` | **Module 5:** Suggested links for requirements without documented evidence |
+| `POST /suggest-links` | **Module 5:** Auto-create high-confidence suggested links |
 | `POST /requirements/{requirement_id}/reviews` | Record a person's review |
 | `PUT /links/{relationship_id}/verification` | Confirm or reject a link, or undo that |
 | `GET /runs` | Latest data loads |
@@ -303,15 +313,21 @@ rejected links.
 
 ## 7. Intelligence modules
 
-| Module | Uses | Produces |
-|---|---|---|
-| Requirement Traceability | Requirements, tasks, commits, PRs, test cases | Evidence-backed status and gaps |
-| Code Change Intelligence | Commits, diffs, PRs, decisions | What changed, and the documented reason |
-| Duplicate Work Intelligence | Retrieval over past fixes, issues and documents | Similar past solutions with sources |
-| Knowledge Continuity | Activity, open work, decisions, documentation gaps | Handover reports |
+| Module | Built | Uses | Produces |
+|---|---|---|---|
+| **Module 5: Requirement Traceability** | **v0.5.0** | Requirements, commits, PRs, tasks, test cases | Coverage analysis, missing evidence findings, suggested links |
+| Module 6: Code Change Intelligence | Planned | Commits, diffs, PRs, decisions | What changed and why |
+| Module 7: Duplicate Work Intelligence | Planned | Retrieval over past fixes, issues and documents | Similar solutions with semantic reranking |
+| Module 8: Knowledge Continuity | Planned | Activity, open work, decisions, gaps | Evidence-backed handover reports |
+| Module 9: AI Assistant | Planned | All above + local LLM (Ollama) | Answers with citations |
 
-All four use the same entities, relationships and retrieval services. None keeps
-a private copy of the data.
+Module 5 (Requirement Traceability) builds:
+- **Coverage service:** Analyzes implementation (code linked?), testing (tests linked?), acceptance criteria (verified?), and evidence (verified?).
+- **Missing evidence findings:** Auto-detects gaps like "no test linked", "implementation unverified", "partial criteria coverage".
+- **Suggested links:** Finds unlinked commits and tasks by requirement ID matching. Module 7 will add semantic matching.
+- **Acceptance criteria checks:** Tracks individual criterion verification with history, and marks checks outdated when requirements change.
+
+All modules use the same entities, relationships and retrieval services. None keeps a private copy of the data.
 
 ## 8. Evidence and relationships
 

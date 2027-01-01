@@ -313,6 +313,71 @@ class RequirementReview(Base):
     reviewed_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class AcceptanceCriteriaCheck(Base):
+    """One person's verification of one acceptance criterion."""
+
+    __tablename__ = "acceptance_criteria_checks"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["project_id", "requirement_id"],
+            [
+                f"{SCHEMA}.requirements.project_id",
+                f"{SCHEMA}.requirements.requirement_id",
+            ],
+        ),
+        one_of("decision", "met", "not_met"),
+        Index(None, "project_id", "requirement_id"),
+        Index(None, "checked_at"),
+    )
+
+    check_id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    project_id: Mapped[str]
+    requirement_id: Mapped[str]
+    criterion_index: Mapped[int]
+    criterion_text: Mapped[str]
+    decision: Mapped[str]
+    evidence: Mapped[str | None]
+    checked_by: Mapped[str]
+    checked_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    outdated_at: Mapped[datetime | None]
+
+
+class MissingEvidenceFinding(Base):
+    """An automatically detected gap in requirement traceability."""
+
+    __tablename__ = "missing_evidence_findings"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["project_id", "requirement_id"],
+            [
+                f"{SCHEMA}.requirements.project_id",
+                f"{SCHEMA}.requirements.requirement_id",
+            ],
+        ),
+        one_of(
+            "finding_type",
+            "no_implementation",
+            "no_test",
+            "test_no_result",
+            "partial_coverage",
+            "unverified_link",
+            "conflicting_evidence",
+        ),
+        one_of("severity", "critical", "high", "medium", "low"),
+        Index(None, "project_id", "requirement_id"),
+        Index(None, "resolved_at"),
+    )
+
+    finding_id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    project_id: Mapped[str]
+    requirement_id: Mapped[str]
+    finding_type: Mapped[str]
+    description: Mapped[str]
+    severity: Mapped[str]
+    detected_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    resolved_at: Mapped[datetime | None]
+
+
 class ImportRun(Base):
     """One attempt to load a project. Kept even when the load fails."""
 

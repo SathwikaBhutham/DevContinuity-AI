@@ -2,9 +2,9 @@
 
 **Engineering Knowledge & Project Intelligence Platform**
 
-> Status: in development. The foundation, data collection, data pipeline and
-> project database (Modules 1-4) are built, with a first API. The features listed
-> under "Planned features" are not finished.
+> Status: in development. Foundation, data pipeline, database and traceability 
+> API (Modules 1-5) are built. Intelligent UI and knowledge features (Modules 6-10) 
+> are planned.
 
 DevContinuity AI will connect project requirements, code changes, technical
 decisions, past solutions and developer contributions in one place.
@@ -21,21 +21,30 @@ of each component.
 
 ## What works today
 
-- Collects commits, pull requests, issues, documents and tasks, and repeats only
-  what changed.
-- Cleans and checks the data, and reports requirements without code or tests.
-- Returns everything linked to one requirement, with the text that proves each
-  link.
-- Records people's reviews and link decisions, and keeps them when data is
-  loaded again.
-- Records every data load, including failed ones.
+### Data Collection & Storage
+- Collects commits, pull requests, issues, documents and tasks, with incremental sync.
+- Cleans and checks the data, deduplicates, and maintains version history.
+- Records every data load attempt, even failed ones, with timestamps and error details.
+
+### Requirement Traceability (Module 5)
+- **Coverage Analysis:** Shows implementation coverage (commits/PRs), test coverage, acceptance criteria verification and evidence verification for each requirement.
+- **Trace Links:** Returns everything linked to a requirement (up to 3 steps deep), with source evidence.
+- **Suggested Links:** Auto-finds unlinked commits and tasks by requirement ID matching.
+- **Missing Evidence Detection:** Identifies gaps such as "no test linked" or "implementation unverified".
+- **Acceptance Criteria Checks:** Tracks individual criterion verification with history and outdated markers.
+
+### Reviews & Decisions
+- Records people's requirement completion reviews (with/without evidence) and keeps history.
+- Tracks link verification decisions (verified, rejected, unverified).
+- All decisions kept when data is reloaded.
 
 ## Planned features
 
-- **Knowledge Continuity:** evidence-backed handover reports.
-- **Requirement Traceability:** links from requirements to code and tests.
-- **Duplicate Work Intelligence:** search across past solutions.
-- **Code Change Intelligence:** what changed, and the documented reason.
+- **Duplicate Work Intelligence:** Search across past solutions with embeddings and semantic reranking.
+- **Code Change Intelligence:** Explains what changed and why, linked to requirements and decisions.
+- **Knowledge Continuity:** Evidence-backed handover reports showing open work and decisions.
+- **AI Assistant:** Answers questions with citations from code, documents and decisions.
+- **Intelligent UI:** Streamlit dashboard with coverage views, evidence panels and actionable findings.
 
 ## Setup (Windows PowerShell)
 

@@ -7,8 +7,10 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.database.connection import session_scope
+from app.services.coverage import CoverageService
 from app.services.reviews import ReviewService
 from app.services.runs import RunService
+from app.services.suggestions import SuggestionsService
 from app.services.traceability import TraceabilityService
 
 
@@ -35,6 +37,16 @@ def get_runs(session: DatabaseSession) -> RunService:
     return RunService(session)
 
 
+def get_coverage(session: DatabaseSession) -> CoverageService:
+    return CoverageService(session)
+
+
+def get_suggestions(session: DatabaseSession) -> SuggestionsService:
+    return SuggestionsService(session)
+
+
 Traceability = Annotated[TraceabilityService, Depends(get_traceability)]
 Reviews = Annotated[ReviewService, Depends(get_reviews)]
 Runs = Annotated[RunService, Depends(get_runs)]
+Coverage = Annotated[CoverageService, Depends(get_coverage)]
+Suggestions = Annotated[SuggestionsService, Depends(get_suggestions)]
