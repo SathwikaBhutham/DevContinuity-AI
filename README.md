@@ -2,10 +2,11 @@
 
 **Engineering Knowledge & Project Intelligence Platform**
 
-> **Status: v0.5.0 - Module 5 Complete**
+> **Status: v0.6.0-dev - Module 6 Foundation Complete**
 > 
 > ✅ Modules 1-5: Data pipeline, database, traceability intelligence, professional UI  
-> ⏳ Modules 6-10: Code Change Intelligence, Duplicate Work, Knowledge Continuity, AI Assistant, Full Application
+> ✅ Module 6 (Foundation): Code change tracking and analysis  
+> ⏳ Modules 7-10: Duplicate Work, Knowledge Continuity, AI Assistant, Full Application
 
 DevContinuity AI will connect project requirements, code changes, technical
 decisions, past solutions and developer contributions in one place.
@@ -55,11 +56,32 @@ of each component.
   - Smooth interactions and hover effects
   - Professional scrollbars and borders
 
-## Planned Modules (6-10)
+## Module 6: Code Change Intelligence (Foundation)
+
+### ✅ Change Tracking Service
+- **What changed:** Track all commits with context (author, size, affected files)
+- **Linked changes:** Show commits linked to requirements and decisions
+- **Orphaned commits:** Find commits without documented reasons
+- **File-level history:** See all changes to a specific file
+- **Change statistics:** Overall metrics (total commits, additions/deletions, top authors)
+- **Significant changes:** Identify commits with large modifications
+
+### ✅ API Endpoints
+- `GET /api/projects/{project_id}/requirements/{requirement_id}/changes` — Commits linked to a requirement
+- `GET /api/projects/{project_id}/changes/unlinked` — Orphaned commits without linked reasons
+- `GET /api/projects/{project_id}/files/{file_path}/changes` — All commits affecting a file
+- `GET /api/projects/{project_id}/changes/stats` — Project-wide change statistics
+- `GET /api/projects/{project_id}/changes/significant` — Commits with large modifications
+
+### ✅ Test Coverage
+- Tests for requirement-linked changes
+- Tests for unlinked changes detection
+- All 112 tests passing
+
+## Modules 7-10 (Planned)
 
 | Module | Feature | Status |
 |--------|---------|--------|
-| 6 | Code Change Intelligence | Planned |
 | 7 | Duplicate Work Intelligence | Planned |
 | 8 | Knowledge Continuity | Planned |
 | 9 | AI Assistant (Ollama) | Planned |

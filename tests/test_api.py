@@ -14,6 +14,8 @@ from app.api import main
 from app.api.dependencies import get_session
 from app.database.connection import get_engine
 from app.database.models import (
+    Commit,
+    CommitFile,
     Project,
     PullRequest,
     Relationship,
@@ -182,3 +184,63 @@ def test_health_reports_a_missing_database(client, monkeypatch):
     monkeypatch.setattr(main, "check_connection", unavailable)
     assert client.get("/health/live").status_code == 200
     assert client.get("/health/ready").status_code == 503
+
+
+def test_changes_linked_to_requirement(session, client):
+    """Get commits linked to a requirement."""
+    commit = Commit(
+        project_id=PROJECT,
+        commit_id="abc123",
+        title="Fix payment flow",
+        author_name="Alice",
+        authored_at=datetime.now(UTC),
+        additions=50,
+        deletions=10,
+        is_merge=False,
+    )
+    session.add_all([commit, link("commit", "abc123", "implements", "requirement", "REQ-1")])
+    session.flush()
+
+    changes = client.get(f"/api/projects/{PROJECT}/requirements/REQ-1/changes").json()
+
+    assert changes["total_changes"] == 1
+    assert changes["changes"][0]["commit_id"] == "abc123"
+    assert changes["changes"][0]["title"] == "Fix payment flow"
+    assert changes["changes"][0]["linked_requirement_ids"] == ["REQ-1"]
+    assert changes["changes"][0]["additions"] == 50
+
+
+def test_unlinked_changes_found(session, client):
+    """Find commits without documented reasons."""
+    linked = Commit(
+        project_id=PROJECT,
+        commit_id="linked",
+        title="Fix issue",
+        author_name="Alice",
+        authored_at=datetime.now(UTC),
+        additions=10,
+        deletions=5,
+        is_merge=False,
+    )
+    unlinked = Commit(
+        project_id=PROJECT,
+        commit_id="orphan",
+        title="Mysterious change",
+        author_name="Bob",
+        authored_at=datetime.now(UTC),
+        additions=20,
+        deletions=15,
+        is_merge=False,
+    )
+    session.add_all([
+        linked,
+        unlinked,
+        link("commit", "linked", "implements", "requirement", "REQ-1"),
+    ])
+    session.flush()
+
+    result = client.get(f"/api/projects/{PROJECT}/changes/unlinked").json()
+
+    assert result["total_unlinked"] == 1
+    assert result["changes"][0]["commit_id"] == "orphan"
+    assert result["changes"][0]["linked_requirement_ids"] == []

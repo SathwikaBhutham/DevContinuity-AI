@@ -35,8 +35,11 @@ so that project knowledge survives team changes.
 | **Module 5 UI: Professional Theme** | `app/ui/components/theme.py`, `.streamlit/config.toml` | **Built (v0.5.0)** |
 | Light theme configuration | `.streamlit/config.toml` | **Built** |
 | Custom CSS styling | `app/ui/components/theme.py` | **Built** |
-| **Modules 6-10: Future intelligence** | | Planned |
-| Module 6: Code Change Intelligence | | Planned |
+| **Module 6: Code Change Intelligence** | `app/services/change_intelligence.py`, `app/api/changes.py` | **Built (v0.6.0 in progress)** |
+| Change tracking service | `app/services/change_intelligence.py` | **Built** |
+| Change analysis API endpoints | `app/api/changes.py` | **Built** |
+| Tests for change intelligence | `tests/test_api.py` | **Built** |
+| **Modules 7-10: Future intelligence** | | Planned |
 | Module 7: Duplicate Work Intelligence | | Planned |
 | Module 8: Knowledge Continuity | | Planned |
 | Module 9: AI Assistant (Ollama) | | Planned |
