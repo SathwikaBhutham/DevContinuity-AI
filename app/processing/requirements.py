@@ -6,13 +6,13 @@ from pyspark.sql import Column, DataFrame, Window
 from pyspark.sql import functions as F
 
 from app.processing.cleaning import PRIORITIES, problem, standardize, strip
+from app.processing.patterns import TEST_FILE
 
 DOCUMENT_PAYLOAD = (
     "STRUCT<file_path: STRING, format: STRING, file_sha256: STRING, "
     "sections: ARRAY<STRUCT<location: STRING, text: STRING>>>"
 )
 REQUIREMENT_ID = r"\bREQ-\d+\b"
-TEST_FILE = r"(^|/)tests?/|(^|/)test_[^/]*$|_test\.[^/.]+$"
 
 
 def clean_documents(records: DataFrame) -> DataFrame:
