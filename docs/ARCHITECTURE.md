@@ -19,16 +19,19 @@ so that project knowledge survives team changes.
 | Component | Location | Status |
 |---|---|---|
 | Settings loader | `app/config.py` | Built |
-| Engine, connection pool, transactions | `app/database/connection.py` | Built. Automated rollback test planned (Module 4) |
+| Engine, connection pool, transactions | `app/database/connection.py` | Built |
 | Database, `core` schema, owner and app roles | `scripts/create_database.sql` | Built |
 | Tests for the components above | `tests` | Built |
-| Ingestion from GitHub, documents and task files | `app/ingestion` | Built. Run history is kept in files until Module 4 |
+| Ingestion from GitHub, documents and task files | `app/ingestion` | Built. Each sync run is recorded in a file, so it works without the database |
 | Silver, quality checks and Gold | `app/processing` | Built |
-| ORM models, migrations, repositories | `app/database` | Planned (Module 4) |
+| ORM models, migrations, repositories | `app/database`, `migrations` | Built |
+| Load job from the lake to PostgreSQL | `app/processing/publish.py` | Built |
+| Requirement trace, reviews and run history | `app/services` | Built |
 | Four intelligence modules | `app/intelligence` | Planned (Modules 5-8) |
 | Retrieval preparation and search | `app/rag` | Planned (Module 7) |
 | AI project assistant | `app/rag` | Planned (Module 9) |
-| API and frontend | `app/api`, `frontend` | Planned (Module 10) |
+| API | `app/api` | Partly built: requirements, reviews, run history, health. The rest in Module 10 |
+| Frontend | `frontend` | Planned (Module 10) |
 
 ## 3. High-level architecture
 
@@ -73,6 +76,29 @@ message or design document is searchable even if no Gold table uses it.
 **Ownership rule:** imported fields come from the lake and may be refreshed.
 Data entered by people, such as verification decisions and feedback, belongs to
 PostgreSQL. The load job must never overwrite it.
+
+### Load job (Built)
+
+- Everything is saved in one transaction, so readers never see half of a load.
+- Only changed rows are written. Loading the same data twice changes nothing.
+- A row that disappears from the lake is marked with `removed_at`, not deleted.
+- Each load is recorded in `import_runs`, in a separate transaction. A failed
+  load is undone, but its record and reason remain.
+
+### PostgreSQL tables (Built)
+
+| Table | One row for each |
+|---|---|
+| `projects`, `developers`, `requirements`, `tasks` | Project, person, requirement, task |
+| `commits`, `commit_files`, `pull_requests`, `issues` | Item from GitHub |
+| `documents`, `decisions` | Document, and technical decision in it |
+| `relationships` | Link between two items |
+| `relationship_evidence` | Text that shows why a link exists |
+| `requirement_reviews` | A person's decision about a requirement |
+| `import_runs` | Attempt to load a project |
+
+Imported tables use `project_id` and the item's own ID as the key. The app role
+cannot change or delete reviews, and cannot delete run history.
 
 ## 4. Ingestion and Medallion flow
 
@@ -129,7 +155,7 @@ The first rule that fits is used.
 | `not_started` | None of these |
 
 Gold never reports `completed`. Only a person can confirm that a test covers the
-acceptance criteria (Module 5).
+acceptance criteria. That decision is stored as a review (section 8).
 
 ### Updating
 
@@ -241,15 +267,16 @@ flowchart LR
 | Layer | Responsible for | Must not |
 |---|---|---|
 | API routes | HTTP requests, validation, responses | Contain business logic or SQL |
-| Services | Business logic, intelligence, transaction boundaries | Contain SQL |
+| Services | Business rules and intelligence | Contain SQL |
 | Repositories | Queries and saving data | Make business decisions |
 | Database | Engine, sessions, ORM models | Know about business rules |
 
 ### Dependency rules
 
 1. The frontend calls the API. It never queries the database directly.
-2. Each layer calls only the layer below it, with one exception: a service opens
-   the transaction with `session_scope` and passes the session to repositories.
+2. Each layer calls only the layer below it, and repositories work inside the
+   caller's transaction. The API opens one per request and saves it before it
+   answers. Jobs open their own with `session_scope`.
 3. PostgreSQL queries live in repositories. The exceptions are migrations, the
    setup script and the connection health check.
 4. Only `app/database` creates engines and sessions.
@@ -257,6 +284,22 @@ flowchart LR
 6. Bronze records are never edited. Silver and Gold are rebuilt from them.
 7. Processing jobs may use Spark SQL on lake files, but write to PostgreSQL only
    through repositories.
+
+### API (Built)
+
+All addresses except health start with `/api/projects/{project_id}`.
+
+| Address | Purpose |
+|---|---|
+| `GET /requirements` | List requirements, optionally by evidence status |
+| `GET /requirements/{requirement_id}/trace` | Everything linked to a requirement, with evidence |
+| `POST /requirements/{requirement_id}/reviews` | Record a person's review |
+| `PUT /links/{relationship_id}/verification` | Confirm or reject a link, or undo that |
+| `GET /runs` | Latest data loads |
+| `GET /health/live`, `GET /health/ready` | Is the program running, and can it reach the database? |
+
+A trace follows links up to three steps from the requirement and ignores
+rejected links.
 
 ## 7. Intelligence modules
 
@@ -298,6 +341,20 @@ and a source reference.
 A person can verify or reject any link without losing how it was first found.
 Rejected links are kept so they are not suggested again.
 
+### Reviews (Built)
+
+- A review says `completed` or `not_completed`, with a name and an optional
+  comment. Reviews are only added, so earlier ones remain as history.
+- Completing a requirement without full evidence needs a comment.
+- A review never changes the evidence status. Both are shown.
+- A review is marked `outdated` when the code or the requirement changed after it.
+
+**Current limits:**
+
+- There is no login, so the name is what the person typed, not proof of identity.
+- A link keeps only its latest decision, not a history.
+- Rejecting a link does not recalculate the evidence status.
+
 ### Rules
 
 1. A documented reference proves that someone stated a link. It does not prove
@@ -331,15 +388,16 @@ Rejected links are kept so they are not suggested again.
 | What | How |
 |---|---|
 | Application logs | Structured logs with a `run_id` or `request_id` |
-| Ingestion and processing jobs | A job-run table: status, start, end, record counts, error summary |
+| Sync from sources | One file per run: status, start, end, counts, errors (**Built**) |
+| Load into PostgreSQL | The `import_runs` table: status, start, end, changes, error (**Built**) |
 | Data quality | Quarantined records with reasons |
 | API errors | Logged with the request ID. Users see a safe message |
 | Retrieval and LLM | Retrieved chunk IDs, scores, model name and duration |
 | Metrics | Job duration, response time and failure counts |
-| Health | `/health/live`: the process is running. `/health/ready`: its dependencies respond |
+| Health | `/health/live`: the process is running. `/health/ready`: the database responds (**Built**) |
 
-The `run_id` follows data from ingestion to PostgreSQL, which shows the stage
-where missing information was lost. The MVP uses logs and PostgreSQL tables, not
+A sync `run_id` stays with each Bronze record. A load has its own number, and the
+two are not connected yet. The MVP uses logs and PostgreSQL tables, not
 a separate monitoring platform.
 
 ## 11. Technology decisions
@@ -348,6 +406,7 @@ a separate monitoring platform.
 |---|---|---|
 | One application, not microservices | All features share the same data | Parts cannot be scaled separately |
 | PostgreSQL | Relational links, recursive queries, JSONB | Needs a running server |
+| Sync runs in files, loads in a table | Collecting data works when the database is off | Run history is in two places |
 | Separate owner and app roles | The app cannot change or drop tables | Two passwords to manage |
 | Synchronous database access | Simpler code and easier debugging | A thread waits during each query |
 | PySpark and Delta Lake | Versioned tables and merges, and a path to larger data | More setup than demonstration volumes need |
@@ -370,7 +429,7 @@ measurements show that waiting threads are the bottleneck.
 | How large is the sync overlap window? | Decided: 10 minutes | Done |
 | Where are quarantined records stored? | Decided: a Delta table | Done |
 | How do `Implemented` and `Not tested` differ? The planned meanings overlap | Decided: merged into `not_tested` | Done |
-| Who may verify evidence? | Any user, or team leads only | Module 5 |
+| Who may verify evidence? | For now, anyone using the app. Team leads only is possible after login exists | Module 10 |
 | Which embedding model and chunk size? | Compare on evaluation questions | Module 7 |
 | One FAISS index per project, or one shared index? | Per project isolates access. Shared is simpler | Module 7 |
 | Which Ollama model? | Depends on available memory and evaluation | Module 9 |
