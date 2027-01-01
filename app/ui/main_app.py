@@ -13,6 +13,7 @@ from app.ui.utils.state_management import (
     get_api_client,
 )
 from app.ui.components.error_states import render_connection_error
+from app.ui.components.theme import apply_professional_theme
 from app.ui.pages.requirement_traceability import render_requirement_traceability_page
 
 
@@ -23,6 +24,9 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+# Apply professional theme
+apply_professional_theme()
 
 # Initialize session state
 init_session_state()
