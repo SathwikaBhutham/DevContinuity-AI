@@ -258,3 +258,30 @@ def test_find_duplicate_requirements(session, client):
     assert "matches" in result
     assert result["project_id"] == PROJECT
     assert result["total_matches"] >= 1  # Should find at least one pair
+
+
+def test_get_project_handover(session, client):
+    """Generate a handover report for the project."""
+    result = client.get(f"/api/projects/{PROJECT}/handover").json()
+
+    # Should have all expected fields
+    assert result["project_id"] == PROJECT
+    assert "report_id" in result
+    assert "summary" in result
+    assert "completed_items" in result
+    assert "in_progress_items" in result
+    assert "open_issues" in result
+    assert result["total_changes"] >= 0
+
+
+def test_get_handover_summary(session, client):
+    """Get a concise handover summary."""
+    result = client.get(f"/api/projects/{PROJECT}/handover/summary").json()
+
+    # Should have summary fields
+    assert result["project_id"] == PROJECT
+    assert "completion_rate" in result
+    assert "total_completed" in result
+    assert "total_in_progress" in result
+    assert "total_open" in result
+    assert "recommendations" in result

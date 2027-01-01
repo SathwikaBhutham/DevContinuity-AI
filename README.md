@@ -2,12 +2,13 @@
 
 **Engineering Knowledge & Project Intelligence Platform**
 
-> **Status: v0.7.0-dev - Module 7 Foundation Complete**
+> **Status: v0.8.0-dev - Module 8 Foundation Complete**
 > 
 > ✅ Modules 1-5: Data pipeline, database, traceability intelligence, professional UI  
 > ✅ Module 6: Code change tracking and analysis  
-> ✅ Module 7 (Foundation): Duplicate work detection with BM25 search  
-> ⏳ Modules 8-10: Knowledge Continuity, AI Assistant, Full Application
+> ✅ Module 7: Duplicate work detection with BM25 search  
+> ✅ Module 8 (Foundation): Evidence-backed handover reports  
+> ⏳ Modules 9-10: AI Assistant, Full Application
 
 DevContinuity AI will connect project requirements, code changes, technical
 decisions, past solutions and developer contributions in one place.
@@ -109,13 +110,52 @@ of each component.
 - Tests for duplicate detection API
 - All 113 tests passing
 
-## Modules 8-10 (Planned)
+## Module 8: Knowledge Continuity (Foundation)
+
+### ✅ Handover Report Generation
+- **Comprehensive reports:** Evidence-backed summary of project status
+- **Period filtering:** Customizable lookback (1-365 days, default: 90)
+- **Area-specific reports:** Handover reports for specific code areas
+- **Automatic generation:** Pull all available intelligence into one view
+
+### ✅ Knowledge Aggregation
+- **Completed items:** Requirements with evidence coverage
+- **In-progress tracking:** Current work and blockers
+- **Open issues:** Items needing attention
+- **Evidence counting:** Track evidence items per requirement
+
+### ✅ Lessons & Recommendations
+- **Lessons learned:** Extract from review comments
+- **Recommendations:** Auto-generated from project state
+  - Link unlinked commits for better traceability
+  - Add tests for untested requirements
+  - Identify high-churn areas for refactoring
+
+### ✅ Contributor Tracking
+- **Top contributors:** Who worked on what
+- **Expertise mapping:** Team member knowledge distribution
+- **Code change metrics:** Additions, deletions, commit counts
+- **Activity trends:** Temporal patterns
+
+### ✅ API Endpoints
+- `GET /api/projects/{project_id}/handover` — Full handover report (customizable days)
+- `GET /api/projects/{project_id}/handover/areas/{file_path}` — Area-specific report
+- `GET /api/projects/{project_id}/handover/summary` — Quick summary (one-page view)
+
+### ✅ Test Coverage
+- Tests for handover report generation
+- Tests for handover summary endpoint
+- All 115 tests passing
+
+## Modules 9-10 (Planned)
 
 | Module | Feature | Status |
 |--------|---------|--------|
-| 8 | Knowledge Continuity | Planned |
 | 9 | AI Assistant (Ollama) | Planned |
 | 10 | Full SaaS Application | Planned |
+
+### 📌 **UI REMINDER FOR MODULE 10**
+Before designing or modifying the UI for Module 10, ask the owner for design recommendations (layout, colors, style, pages, examples they like). Offer 2-3 short options and wait for approval.
 
 ## Setup (Windows PowerShell)
 

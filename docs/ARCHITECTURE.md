@@ -39,13 +39,20 @@ so that project knowledge survives team changes.
 | Change tracking service | `app/services/change_intelligence.py` | **Built** |
 | Change analysis API endpoints | `app/api/changes.py` | **Built** |
 | Tests for change intelligence | `tests/test_api.py` | **Built** |
-| **Module 7: Duplicate Work Intelligence** | `app/services/chunking.py`, `app/services/duplicate_detection.py`, `app/api/duplicates.py` | **Built (v0.7.0 in progress)** |
+| **Module 7: Duplicate Work Intelligence** | `app/services/chunking.py`, `app/services/duplicate_detection.py`, `app/api/duplicates.py` | **Built (v0.7.0)** |
 | Text chunking service | `app/services/chunking.py` | **Built** |
 | Duplicate detection service | `app/services/duplicate_detection.py` | **Built** |
 | BM25-like similarity scoring | `app/services/duplicate_detection.py` | **Built** |
 | Duplicate detection API endpoints | `app/api/duplicates.py` | **Built** |
 | Tests for duplicates | `tests/test_api.py` | **Built** |
-| **Modules 8-10: Future intelligence** | | Planned |
+| **Module 8: Knowledge Continuity** | `app/services/handover.py`, `app/api/handover.py` | **Built (v0.8.0-dev)** |
+| Handover report generation | `app/services/handover.py` | **Built** |
+| Evidence aggregation & analysis | `app/services/handover.py` | **Built** |
+| Lessons learned extraction | `app/services/handover.py` | **Built** |
+| Recommendations & insights | `app/services/handover.py` | **Built** |
+| Handover API endpoints | `app/api/handover.py` | **Built** |
+| Tests for handover | `tests/test_api.py` | **Built** |
+| **Modules 9-10: Future intelligence** | | Planned |
 | Module 7: Duplicate Work Intelligence | | Planned |
 | Module 8: Knowledge Continuity | | Planned |
 | Module 9: AI Assistant (Ollama) | | Planned |
