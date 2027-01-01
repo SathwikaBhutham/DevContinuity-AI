@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database.connection import session_scope
 from app.services.reviews import ReviewService
+from app.services.runs import RunService
 from app.services.traceability import TraceabilityService
 
 
@@ -30,5 +31,10 @@ def get_reviews(session: DatabaseSession) -> ReviewService:
     return ReviewService(session)
 
 
+def get_runs(session: DatabaseSession) -> RunService:
+    return RunService(session)
+
+
 Traceability = Annotated[TraceabilityService, Depends(get_traceability)]
 Reviews = Annotated[ReviewService, Depends(get_reviews)]
+Runs = Annotated[RunService, Depends(get_runs)]

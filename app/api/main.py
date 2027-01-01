@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 
-from app.api import requirements, reviews
+from app.api import requirements, reviews, runs
 from app.database.connection import check_connection
 from app.services.reviews import RuleError
 from app.services.traceability import NotFoundError
@@ -12,6 +12,7 @@ from app.services.traceability import NotFoundError
 app = FastAPI(title="DevContinuity AI", version="0.4.0")
 app.include_router(requirements.router)
 app.include_router(reviews.router)
+app.include_router(runs.router)
 
 
 @app.exception_handler(NotFoundError)

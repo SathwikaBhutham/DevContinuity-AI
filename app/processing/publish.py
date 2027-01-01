@@ -2,19 +2,25 @@
 
 import argparse
 import re
+from collections.abc import Callable
+from contextlib import AbstractContextManager
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from deltalake import DeltaTable
+from sqlalchemy.orm import Session
 
 from app.config import PROJECT_ROOT
 from app.database import models
 from app.database.connection import session_scope
 from app.database.repositories.imports import Changes, ImportRepository
+from app.database.repositories.runs import RunRepository
 from app.processing.links import find_links
 from app.processing.patterns import TEST_FILE
 
 Row = dict[str, Any]
+Transaction = Callable[[], AbstractContextManager[Session]]
 DATA = PROJECT_ROOT / "data"
 
 
@@ -129,12 +135,32 @@ def publish(
     return results
 
 
+def publish_and_record(
+    project_id: str, name: str, transaction: Transaction = session_scope
+) -> dict[str, Changes]:
+    """Publish, and keep a record of the run even if it fails."""
+    # Separate transactions: undoing a failed load must not undo its record.
+    with transaction() as session:
+        run_id = RunRepository(session).start(project_id)
+    try:
+        results = publish(project_id, name)
+    except BaseException as error:
+        reason = (str(error).splitlines() or ["no message"])[0][:500]
+        with transaction() as session:
+            RunRepository(session).fail(run_id, f"{type(error).__name__}: {reason}")
+        raise
+    changes = {table: asdict(change) for table, change in results.items()}
+    with transaction() as session:
+        RunRepository(session).succeed(run_id, changes)
+    return results
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True)
     parser.add_argument("--name", required=True, help='e.g. "Customer Analytics"')
     args = parser.parse_args()
-    for table, changes in publish(args.project, args.name).items():
+    for table, changes in publish_and_record(args.project, args.name).items():
         print(
             f"{table:<15} {changes.added:>4} added  {changes.updated:>4} updated"
             f"  {changes.removed:>4} removed"

@@ -1,6 +1,7 @@
 """Tables of the project database."""
 
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import (
     ARRAY,
@@ -16,6 +17,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 SCHEMA = "core"
@@ -38,6 +40,7 @@ class Base(DeclarativeBase):
         str: Text,
         datetime: DateTime(timezone=True),
         list[str]: ARRAY(Text),
+        dict[str, Any]: JSONB,
     }
 
 
@@ -308,3 +311,28 @@ class RequirementReview(Base):
     reviewed_by: Mapped[str]
     comment: Mapped[str | None]
     reviewed_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ImportRun(Base):
+    """One attempt to load a project. Kept even when the load fails."""
+
+    __tablename__ = "import_runs"
+    __table_args__ = (
+        one_of("status", "running", "succeeded", "failed"),
+        CheckConstraint(
+            "(status = 'running') = (finished_at IS NULL)", name="finished_has_time"
+        ),
+        CheckConstraint(
+            "(status = 'failed') = (error IS NOT NULL)", name="failed_has_error"
+        ),
+        Index(None, "project_id", "run_id"),
+    )
+
+    run_id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    # Not a foreign key: a first load can fail before the project exists.
+    project_id: Mapped[str]
+    status: Mapped[str] = mapped_column(server_default="running")
+    started_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    finished_at: Mapped[datetime | None]
+    changes: Mapped[dict[str, Any] | None]
+    error: Mapped[str | None]
