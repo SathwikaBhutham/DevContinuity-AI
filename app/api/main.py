@@ -9,7 +9,7 @@ from app.database.connection import check_connection
 from app.services.reviews import RuleError
 from app.services.traceability import NotFoundError
 
-app = FastAPI(title="DevContinuity AI", version="0.5.0")
+app = FastAPI(title="DevContinuity AI", version="0.6.0-dev")
 app.include_router(projects.router)
 app.include_router(coverage.router)
 app.include_router(changes.router)

@@ -58,6 +58,17 @@ class CommitStats(NamedTuple):
     top_authors: list[tuple[str, int]]
 
 
+class FileChangePattern(NamedTuple):
+    """Pattern of changes in a file."""
+
+    file_path: str
+    change_count: int
+    total_additions: int
+    total_deletions: int
+    last_changed: datetime | None
+    authors: list[str]
+
+
 class ChangeIntelligenceService:
     """Analyze what changed, when, and why."""
 
@@ -407,6 +418,72 @@ class ChangeIntelligenceService:
             changes.append(change)
 
         return changes
+
+    def analyze_file_patterns(self, project_id: str) -> list[FileChangePattern]:
+        """Analyze change patterns across files in the project."""
+        # Get all file changes
+        file_stats = {}
+
+        commit_files = self._session.scalars(
+            select(CommitFile).where(
+                CommitFile.project_id == project_id,
+            )
+        ).all()
+
+        for cf in commit_files:
+            # Get commit info
+            commit = self._session.scalar(
+                select(Commit).where(
+                    Commit.project_id == project_id,
+                    Commit.commit_id == cf.commit_id,
+                )
+            )
+            if not commit:
+                continue
+
+            if cf.file_path not in file_stats:
+                file_stats[cf.file_path] = {
+                    "changes": 0,
+                    "additions": 0,
+                    "deletions": 0,
+                    "last_changed": None,
+                    "authors": set(),
+                }
+
+            file_stats[cf.file_path]["changes"] += 1
+            file_stats[cf.file_path]["additions"] += cf.additions
+            file_stats[cf.file_path]["deletions"] += cf.deletions
+            file_stats[cf.file_path]["authors"].add(commit.author_name)
+
+            if (
+                file_stats[cf.file_path]["last_changed"] is None
+                or commit.authored_at > file_stats[cf.file_path]["last_changed"]
+            ):
+                file_stats[cf.file_path]["last_changed"] = commit.authored_at
+
+        # Convert to patterns
+        patterns = []
+        for file_path, stats in file_stats.items():
+            pattern = FileChangePattern(
+                file_path=file_path,
+                change_count=stats["changes"],
+                total_additions=stats["additions"],
+                total_deletions=stats["deletions"],
+                last_changed=stats["last_changed"],
+                authors=sorted(stats["authors"]),
+            )
+            patterns.append(pattern)
+
+        # Sort by change count (most churned first)
+        patterns.sort(key=lambda p: p.change_count, reverse=True)
+        return patterns[:50]  # Return top 50 most changed files
+
+    def unstable_areas(
+        self, project_id: str, min_changes: int = 10
+    ) -> list[FileChangePattern]:
+        """Find files that are changed frequently (high churn = unstable areas)."""
+        patterns = self.analyze_file_patterns(project_id)
+        return [p for p in patterns if p.change_count >= min_changes]
 
     def _get_relationship_evidence(
         self, project_id: str, from_type: str, from_id: str,

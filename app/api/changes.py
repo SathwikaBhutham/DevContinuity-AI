@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from app.api.dependencies import Changes
-from app.services.change_intelligence import CommitChange, CommitStats
+from app.services.change_intelligence import CommitChange, CommitStats, FileChangePattern
 
 router = APIRouter(prefix="/api/projects/{project_id}")
 
@@ -150,3 +150,47 @@ async def get_significant_changes(
     """Find commits with significant changes (large additions)."""
     changes = service.significant_changes(project_id, min_additions=min_additions)
     return [CommitChangeResponse.from_model(c) for c in changes]
+
+
+class FilePatternResponse(BaseModel):
+    """Pattern of changes in a file."""
+
+    file_path: str
+    change_count: int
+    total_additions: int
+    total_deletions: int
+    last_changed: datetime | None = None
+    authors: list[str] = Field(default_factory=list)
+
+    @classmethod
+    def from_model(cls, pattern: FileChangePattern) -> "FilePatternResponse":
+        """Convert service model to API response."""
+        return cls(
+            file_path=pattern.file_path,
+            change_count=pattern.change_count,
+            total_additions=pattern.total_additions,
+            total_deletions=pattern.total_deletions,
+            last_changed=pattern.last_changed,
+            authors=pattern.authors,
+        )
+
+
+@router.get("/files/patterns")
+async def get_file_patterns(
+    project_id: str,
+    service: Changes,
+) -> list[FilePatternResponse]:
+    """Analyze change patterns across files in the project."""
+    patterns = service.analyze_file_patterns(project_id)
+    return [FilePatternResponse.from_model(p) for p in patterns]
+
+
+@router.get("/files/unstable")
+async def get_unstable_areas(
+    project_id: str,
+    service: Changes,
+    min_changes: int = Query(10, ge=1),
+) -> list[FilePatternResponse]:
+    """Find files that are changed frequently (high churn = unstable areas)."""
+    patterns = service.unstable_areas(project_id, min_changes=min_changes)
+    return [FilePatternResponse.from_model(p) for p in patterns]
