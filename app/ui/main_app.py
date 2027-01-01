@@ -13,6 +13,7 @@ from app.ui.utils.state_management import (
     get_api_client,
 )
 from app.ui.components.error_states import render_connection_error
+from app.ui.pages.requirement_traceability import render_requirement_traceability_page
 
 
 # Page configuration
@@ -67,7 +68,7 @@ def main() -> None:
     if current_page == "overview":
         _show_overview_page()
     elif current_page == "requirement_traceability":
-        _show_requirement_traceability_page()
+        render_requirement_traceability_page()
     elif current_page == "code_change":
         _show_code_change_page()
     elif current_page == "duplicate_work":
@@ -97,16 +98,6 @@ def _show_overview_page() -> None:
     )
 
 
-def _show_requirement_traceability_page() -> None:
-    """Show Requirement Traceability Navigator (coming next)."""
-    st.title("🔗 Requirement Traceability Navigator")
-    st.info(
-        "The Requirement Traceability Navigator will show requirement discovery, "
-        "implementation evidence, test evidence, acceptance criteria, "
-        "technical decisions, missing evidence and requirement history. "
-        "This page is being redesigned with professional SaaS UI. "
-        "Coming in Phase 2."
-    )
 
 
 def _show_code_change_page() -> None:
