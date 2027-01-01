@@ -244,3 +244,17 @@ def test_unlinked_changes_found(session, client):
     assert result["total_unlinked"] == 1
     assert result["changes"][0]["commit_id"] == "orphan"
     assert result["changes"][0]["linked_requirement_ids"] == []
+
+
+def test_find_duplicate_requirements(session, client):
+    """Find requirements that are similar."""
+    # The fixture already creates REQ-1 and REQ-2
+    # Just query to ensure API works
+    result = client.get(f"/api/projects/{PROJECT}/duplicates").json()
+
+    # Should find duplicates (REQ-1 and REQ-2 have same structure and similar titles)
+    assert "total_matches" in result
+    assert "groups" in result
+    assert "matches" in result
+    assert result["project_id"] == PROJECT
+    assert result["total_matches"] >= 1  # Should find at least one pair

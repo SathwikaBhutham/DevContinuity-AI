@@ -4,15 +4,16 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 
-from app.api import changes, coverage, projects, requirements, reviews, runs
+from app.api import changes, coverage, duplicates, projects, requirements, reviews, runs
 from app.database.connection import check_connection
 from app.services.reviews import RuleError
 from app.services.traceability import NotFoundError
 
-app = FastAPI(title="DevContinuity AI", version="0.6.0-dev")
+app = FastAPI(title="DevContinuity AI", version="0.7.0-dev")
 app.include_router(projects.router)
 app.include_router(coverage.router)
 app.include_router(changes.router)
+app.include_router(duplicates.router)
 app.include_router(requirements.router)
 app.include_router(reviews.router)
 app.include_router(runs.router)

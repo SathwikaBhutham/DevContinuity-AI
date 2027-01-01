@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.database.connection import session_scope
 from app.services.change_intelligence import ChangeIntelligenceService
 from app.services.coverage import CoverageService
+from app.services.duplicate_detection import DuplicateDetectionService
 from app.services.reviews import ReviewService
 from app.services.runs import RunService
 from app.services.suggestions import SuggestionsService
@@ -50,9 +51,14 @@ def get_changes(session: DatabaseSession) -> ChangeIntelligenceService:
     return ChangeIntelligenceService(session)
 
 
+def get_duplicates(session: DatabaseSession) -> DuplicateDetectionService:
+    return DuplicateDetectionService(session)
+
+
 Traceability = Annotated[TraceabilityService, Depends(get_traceability)]
 Reviews = Annotated[ReviewService, Depends(get_reviews)]
 Runs = Annotated[RunService, Depends(get_runs)]
 Coverage = Annotated[CoverageService, Depends(get_coverage)]
 Suggestions = Annotated[SuggestionsService, Depends(get_suggestions)]
 Changes = Annotated[ChangeIntelligenceService, Depends(get_changes)]
+Duplicates = Annotated[DuplicateDetectionService, Depends(get_duplicates)]

@@ -2,11 +2,12 @@
 
 **Engineering Knowledge & Project Intelligence Platform**
 
-> **Status: v0.6.0-dev - Module 6 Foundation Complete**
+> **Status: v0.7.0-dev - Module 7 Foundation Complete**
 > 
 > ✅ Modules 1-5: Data pipeline, database, traceability intelligence, professional UI  
-> ✅ Module 6 (Foundation): Code change tracking and analysis  
-> ⏳ Modules 7-10: Duplicate Work, Knowledge Continuity, AI Assistant, Full Application
+> ✅ Module 6: Code change tracking and analysis  
+> ✅ Module 7 (Foundation): Duplicate work detection with BM25 search  
+> ⏳ Modules 8-10: Knowledge Continuity, AI Assistant, Full Application
 
 DevContinuity AI will connect project requirements, code changes, technical
 decisions, past solutions and developer contributions in one place.
@@ -78,11 +79,40 @@ of each component.
 - Tests for unlinked changes detection
 - All 112 tests passing
 
-## Modules 7-10 (Planned)
+## Module 7: Duplicate Work Detection (Foundation)
+
+### ✅ Text Chunking Service
+- **Smart chunking:** Split requirements, commits, documents by logical boundaries
+- **Context preservation:** Keep metadata (source type, ID, title, authors)
+- **Configurable sizing:** Target chunk size ~300-500 words with overlap
+- **Support for:** Requirements, commits, documents, decisions, tasks
+
+### ✅ Duplicate Detection Service
+- **BM25-like similarity:** Keyword-based matching with TF-IDF-like scoring
+- **Jaccard similarity:** Set-based comparison for semantic overlap
+- **Title weighting:** 30% title similarity + 70% full-text similarity
+- **Stop word filtering:** Ignore common words, focus on meaningful terms
+- **Grouping:** Cluster related duplicates into related sets
+
+### ✅ API Endpoints
+- `GET /api/projects/{project_id}/requirements/{requirement_id}/duplicates` — Similar requirements (top 20)
+- `GET /api/projects/{project_id}/duplicates` — All duplicates with grouping
+- `GET /api/projects/{project_id}/duplicates/stats` — Confidence breakdown (high/medium/low)
+
+### ✅ Similarity Scoring
+- High confidence: ≥0.8 (very similar titles and descriptions)
+- Medium confidence: 0.7-0.8 (significant overlap in content)
+- Low confidence: 0.6-0.7 (similar keywords and topics)
+- Configurable threshold (default: 0.6)
+
+### ✅ Test Coverage
+- Tests for duplicate detection API
+- All 113 tests passing
+
+## Modules 8-10 (Planned)
 
 | Module | Feature | Status |
 |--------|---------|--------|
-| 7 | Duplicate Work Intelligence | Planned |
 | 8 | Knowledge Continuity | Planned |
 | 9 | AI Assistant (Ollama) | Planned |
 | 10 | Full SaaS Application | Planned |
