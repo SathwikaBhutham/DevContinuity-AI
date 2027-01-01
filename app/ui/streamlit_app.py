@@ -280,12 +280,14 @@ with tabs[1]:
 
                         # Latest review
                         if trace["latest_review"]:
-                            st.info(
+                            review_text = (
                                 f"✅ **Latest Review:** {trace['latest_review']['decision']} "
                                 f"by {trace['latest_review']['reviewed_by']} "
                                 f"({trace['latest_review']['reviewed_at'][:10]})"
-                                f"{f' - {trace[\"latest_review\"][\"comment\"]}' if trace['latest_review']['comment'] else ''}"
                             )
+                            if trace["latest_review"]["comment"]:
+                                review_text += f" - {trace['latest_review']['comment']}"
+                            st.info(review_text)
 
                         # Linked items
                         if trace["items"]:
