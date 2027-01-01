@@ -1,7 +1,6 @@
 # Architecture
 
-**Status key:** **Built** exists and works today. **Planned** is designed but not
-written yet. Everything in this document is Planned unless marked Built.
+**Status key:** **Built (v0.5.0)** — Modules 1-5 complete with professional UI. **Planned** — Modules 6-10 designed but not written yet.
 
 ## 1. Purpose and users
 
@@ -33,12 +32,15 @@ so that project knowledge survives team changes.
 | Suggested links by ID matching | `app/services/suggestions.py` | Built |
 | Acceptance criteria tracking | `app/database/models.py` `AcceptanceCriteriaCheck` | Built |
 | Coverage and traceability API | `app/api/coverage.py` | Built |
-| **Modules 6-9: Future intelligence modules** | `app/intelligence`, `app/rag` | Planned |
-| Duplicate Work Intelligence | | Module 7 |
-| Code Change Intelligence | | Module 6 |
-| AI assistant with retrieval | | Module 9 |
-| API (additional endpoints) | `app/api` | Modules 6-10 |
-| Frontend | `frontend` | Planned (Module 10) |
+| **Module 5 UI: Professional Theme** | `app/ui/components/theme.py`, `.streamlit/config.toml` | **Built (v0.5.0)** |
+| Light theme configuration | `.streamlit/config.toml` | **Built** |
+| Custom CSS styling | `app/ui/components/theme.py` | **Built** |
+| **Modules 6-10: Future intelligence** | | Planned |
+| Module 6: Code Change Intelligence | | Planned |
+| Module 7: Duplicate Work Intelligence | | Planned |
+| Module 8: Knowledge Continuity | | Planned |
+| Module 9: AI Assistant (Ollama) | | Planned |
+| Module 10: Full SaaS Application | | Planned |
 
 ## 3. High-level architecture
 

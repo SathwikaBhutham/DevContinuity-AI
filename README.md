@@ -2,9 +2,10 @@
 
 **Engineering Knowledge & Project Intelligence Platform**
 
-> Status: in development. Foundation, data pipeline, database and traceability 
-> API (Modules 1-5) are built. Intelligent UI and knowledge features (Modules 6-10) 
-> are planned.
+> **Status: v0.5.0 - Module 5 Complete**
+> 
+> ✅ Modules 1-5: Data pipeline, database, traceability intelligence, professional UI  
+> ⏳ Modules 6-10: Code Change Intelligence, Duplicate Work, Knowledge Continuity, AI Assistant, Full Application
 
 DevContinuity AI will connect project requirements, code changes, technical
 decisions, past solutions and developer contributions in one place.
@@ -19,32 +20,50 @@ of each component.
 3. The same problem being investigated more than once.
 4. Code changes whose reasons are hard to find.
 
-## What works today
+## Module 5: Complete (v0.5.0)
 
-### Data Collection & Storage
-- Collects commits, pull requests, issues, documents and tasks, with incremental sync.
-- Cleans and checks the data, deduplicates, and maintains version history.
-- Records every data load attempt, even failed ones, with timestamps and error details.
+### ✅ Data Collection & Storage
+- Collects commits, pull requests, issues, documents and tasks with incremental sync.
+- Cleans, deduplicates and maintains version history.
+- Records all load attempts with timestamps and error details.
 
-### Requirement Traceability (Module 5)
-- **Coverage Analysis:** Shows implementation coverage (commits/PRs), test coverage, acceptance criteria verification and evidence verification for each requirement.
-- **Trace Links:** Returns everything linked to a requirement (up to 3 steps deep), with source evidence.
-- **Suggested Links:** Auto-finds unlinked commits and tasks by requirement ID matching.
-- **Missing Evidence Detection:** Identifies gaps such as "no test linked" or "implementation unverified".
-- **Acceptance Criteria Checks:** Tracks individual criterion verification with history and outdated markers.
+### ✅ Requirement Traceability Intelligence
+- **Coverage Analysis:** Implementation, test, criteria and verification coverage per requirement
+- **Trace Links:** Everything linked to a requirement with source evidence
+- **Suggested Links:** Auto-finds unlinked commits/tasks by requirement ID
+- **Missing Evidence Detection:** Identifies gaps (no test, unverified, partial coverage)
+- **Acceptance Criteria Tracking:** Criterion-level verification with history
 
-### Reviews & Decisions
-- Records people's requirement completion reviews (with/without evidence) and keeps history.
-- Tracks link verification decisions (verified, rejected, unverified).
-- All decisions kept when data is reloaded.
+### ✅ Reviews & Decisions
+- Requirement completion reviews with evidence
+- Link verification decisions (verified/rejected/unverified)
+- Full decision history and audit trail
 
-## Planned features
+### ✅ Professional UI (Phase 2)
+- **Requirement Traceability Navigator** — SaaS-quality interface
+  - Coverage metrics dashboard (5 cards)
+  - Search & filter by ID, status, priority
+  - Requirements list table
+  - Requirement details workspace (left/right layout)
+  - Linked items grouped by type
+  - Suggested links panel
+  - Empty states and error handling
+- **Professional Theme** — Light, clean, minimal aesthetic
+  - Light backgrounds with professional cards
+  - Green, amber, red, blue status colors
+  - Clean typography and spacing
+  - Smooth interactions and hover effects
+  - Professional scrollbars and borders
 
-- **Duplicate Work Intelligence:** Search across past solutions with embeddings and semantic reranking.
-- **Code Change Intelligence:** Explains what changed and why, linked to requirements and decisions.
-- **Knowledge Continuity:** Evidence-backed handover reports showing open work and decisions.
-- **AI Assistant:** Answers questions with citations from code, documents and decisions.
-- **Intelligent UI:** Streamlit dashboard with coverage views, evidence panels and actionable findings.
+## Planned Modules (6-10)
+
+| Module | Feature | Status |
+|--------|---------|--------|
+| 6 | Code Change Intelligence | Planned |
+| 7 | Duplicate Work Intelligence | Planned |
+| 8 | Knowledge Continuity | Planned |
+| 9 | AI Assistant (Ollama) | Planned |
+| 10 | Full SaaS Application | Planned |
 
 ## Setup (Windows PowerShell)
 
